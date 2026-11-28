@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ChevronRight, Search } from "@/components/applicant/icons";
+import { ChevronRight, Search, UsersRound } from "@/components/applicant/icons";
 import { PageHeading } from "@/components/applicant/primitives";
 import { useWorkforce } from "@/lib/client/hooks";
 import { plural } from "@/lib/client/format";
@@ -17,7 +17,9 @@ import { PersonPhoto } from "../PersonPhoto";
 import { HeroCard } from "@/components/shared/premium";
 import { GlassIcon } from "@/components/shared/icons";
 import { Chip, ChipRow, MoreActions, PhoneFilterBar, type PhoneFilterGroup } from "../phone";
-import { FILTER_ROW, FilterSelect, SearchField } from "../records-filters";
+import { FilterSelect } from "../records-filters";
+import { ListSearchBar, QuickChips } from "@/components/shared/search/ListSearchBar";
+import { FilterSection } from "@/components/admin/standard/FiltersButton";
 import { StatusMark } from "@/components/admin/standard/StatusMark";
 import { AnalyticsPanel, ChartEmptyState } from "../charts";
 import { NoStaffYet, WorkforceError, WorkforceSkeleton } from "./WorkforceStates";
@@ -122,30 +124,35 @@ export function WorkforceBody() {
             <AnalyticsLink href={analyticsHref} label="View workforce analytics" />
           </div>
           <AnalyticsPanel anchor="records" title="Staff" subtitle={count}>
-            <DepartmentChips members={chipBase} active={department} onPick={(d) => setFilter({ department: d })} />
-            <PhoneFilterBar
-              search={{ value: q, onChange: (v) => { setQ(v); setShown(PAGE); }, label: "Search staff", placeholder: "Search staff" }}
-              groups={phoneGroups}
-              active={[role, assignment, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length}
-              resultCount={rows.length}
-              onReset={() => setFilter({ role: ALL, assignment: ALL, outlet: ALL })}
-            />
-            <div className="mb-4 flex flex-col gap-2.5 max-[767px]:hidden">
-              <SearchField
-                value={q}
-                onChange={(v) => {
-                  setQ(v);
-                  setShown(PAGE);
+            {/* Desktop: the approved Jobs-style list top (Department | search | Filter | Find, then Quick department chips). */}
+            <div className="mb-4 flex flex-col gap-4">
+              <ListSearchBar
+                kit="cl"
+                label="Find staff"
+                leading={{ label: "Department", icon: <UsersRound className="size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />, value: department, onChange: (v) => setFilter({ department: v }), options: [{ value: ALL, label: "All departments" }, ...DEPARTMENT_ORDER.map((d) => ({ value: d, label: DEPARTMENT_LABEL[d] }))] }}
+                search={{ value: q, onChange: (v) => { setQ(v); setShown(PAGE); }, label: "Search staff", placeholder: "Search by name, staff ID or role" }}
+                filter={{
+                  active: [role, assignment, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length,
+                  resultCount: rows.length,
+                  onClear: () => setFilter({ role: ALL, assignment: ALL, outlet: ALL }),
+                  children: (
+                    <>
+                      <FilterSection title="Role" inline>
+                        <FilterSelect label="Role" value={role} onChange={(v) => setFilter({ role: v })} options={[{ value: ALL, label: "All roles" }, ...roles.map((r) => ({ value: r, label: r }))]} />
+                      </FilterSection>
+                      <FilterSection title="Assignment" inline>
+                        <FilterSelect label="Assignment status" value={assignment} onChange={(v) => setFilter({ assignment: v })} options={[{ value: ALL, label: "All statuses" }, { value: "active", label: "Active" }, { value: "ended", label: "Ended" }]} />
+                      </FilterSection>
+                      {allOutlets ? (
+                        <FilterSection title="Outlet" inline>
+                          <FilterSelect label="Outlet" value={outletId} onChange={(v) => setFilter({ outlet: v })} options={[{ value: ALL, label: "All outlets" }, ...outlet.outlets.map((o) => ({ value: o.id, label: o.name }))]} />
+                        </FilterSection>
+                      ) : null}
+                    </>
+                  ),
                 }}
-                label="Search staff"
-                placeholder="Search by name, staff ID or role"
               />
-              <div className={FILTER_ROW}>
-                <FilterSelect label="Department" value={department} onChange={(v) => setFilter({ department: v })} options={[{ value: ALL, label: "All departments" }, ...DEPARTMENT_ORDER.map((d) => ({ value: d, label: DEPARTMENT_LABEL[d] }))]} />
-                <FilterSelect label="Role" value={role} onChange={(v) => setFilter({ role: v })} options={[{ value: ALL, label: "All roles" }, ...roles.map((r) => ({ value: r, label: r }))]} />
-                <FilterSelect label="Assignment status" value={assignment} onChange={(v) => setFilter({ assignment: v })} options={[{ value: ALL, label: "All statuses" }, { value: "active", label: "Active" }, { value: "ended", label: "Ended" }]} />
-                {allOutlets ? <FilterSelect label="Outlet" value={outletId} onChange={(v) => setFilter({ outlet: v })} options={[{ value: ALL, label: "All outlets" }, ...outlet.outlets.map((o) => ({ value: o.id, label: o.name }))]} /> : null}
-              </div>
+              <DepartmentChips members={chipBase} active={department} onPick={(d) => setFilter({ department: d })} />
             </div>
 
             {rows.length === 0 ? (
@@ -326,23 +333,17 @@ function PhoneWorkforce({
   );
 }
 
-/** Department chips with counts. Each chip filters the list (?department=); the counts follow the outlet, role and assignment filters. */
+/** Desktop: the department chips with counts, in the "Quick:" chip look (?department=; counts follow the outlet, role and assignment filters). Choosing the selected department again clears it. */
 function DepartmentChips({ members, active, onPick }: { members: WorkforceMember[]; active: string; onPick: (d: string) => void }) {
   const counts = DEPARTMENT_ORDER.map((d) => ({ d, n: members.filter((m) => m.departmentId === d).length })).filter((x) => x.n > 0 || x.d === active);
-  const chip = "ap-hit inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors";
-  const on = "border-(--ap-violet) bg-(--ap-tint) text-(--ap-violet)";
-  const off = "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)";
   return (
-    <div role="group" aria-label="Filter by department" className="ap-scrollbar-none mb-3 -mx-[18px] flex flex-nowrap gap-2 overflow-x-auto px-[18px] py-0.5 max-[380px]:-mx-3.5 max-[380px]:px-3.5 min-[768px]:mx-0 min-[768px]:flex-wrap min-[768px]:overflow-visible min-[768px]:px-0">
-      <button type="button" aria-pressed={active === ALL} onClick={() => onPick(ALL)} className={`${chip} ${active === ALL ? on : off}`}>
-        All <span className="tabular-nums">{members.length}</span>
-      </button>
-      {counts.map(({ d, n }) => (
-        <button key={d} type="button" aria-pressed={active === d} onClick={() => onPick(active === d ? ALL : d)} className={`${chip} ${active === d ? on : off}`}>
-          {DEPARTMENT_LABEL[d]} <span className="tabular-nums">{n}</span>
-        </button>
-      ))}
-    </div>
+    <QuickChips
+      kit="cl"
+      label="Filter by department"
+      value={active}
+      onChange={(k) => onPick(k !== ALL && k === active ? ALL : k)}
+      options={[{ key: ALL, label: "All", count: members.length }, ...counts.map(({ d, n }) => ({ key: d as string, label: DEPARTMENT_LABEL[d], count: n }))]}
+    />
   );
 }
 

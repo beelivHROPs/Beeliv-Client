@@ -19,7 +19,9 @@ import { MoreActions, PhoneFilterBar, PhoneSkeleton, type PhoneFilterGroup } fro
 import { useIsPhone } from "@/components/applicant/motion";
 import { AnalyticsLink } from "../AnalyticsLink";
 import { PersonPhoto } from "../PersonPhoto";
-import { FILTER_ROW, FilterSelect } from "../records-filters";
+import { FilterSelect } from "../records-filters";
+import { ListSearchBar, QuickChips } from "@/components/shared/search/ListSearchBar";
+import { FilterSection } from "@/components/admin/standard/FiltersButton";
 import { AttendanceChip } from "../StatusChip";
 import { AnalyticsPanel, ChartEmptyState, DateRangeSelector, resolveRange, STATUS_LABEL, type PresetOption, type RangeValue } from "../charts";
 import { AttendanceBodySkeleton, AttendanceError } from "./AttendanceStates";
@@ -148,12 +150,9 @@ export function AttendanceBody() {
       <div className="max-[767px]:hidden">
       <PageHeading title="Attendance" subtitle={`Who is working, who is late and who is away at ${scopeName}.`} right={<MoreActions actions={[{ label: "View attendance analytics", href: analyticsHref }]} />} />
 
-      <Reveal as="section" aria-label="Period and filters" className="ap-card mb-4 flex flex-col gap-3 rounded-[18px] p-4 min-[768px]:mb-5 min-[768px]:p-5">
+      <Reveal as="section" aria-label="Period and filters" className="mb-4 flex flex-col gap-4 min-[768px]:mb-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
           <DateRangeSelector value={range} onChange={setRange} presets={PRESETS} customShowsDates={false} ariaLabel="Attendance period" className="w-full min-[768px]:w-auto" />
-          <p className="text-[14px] font-semibold text-(--ap-ink-2) max-[767px]:hidden" aria-live="polite">
-            {periodLabel}
-          </p>
         </div>
         <PhoneFilterBar
           lead={periodLabel}
@@ -162,16 +161,46 @@ export function AttendanceBody() {
           resultCount={list.length}
           onReset={clearFilters}
         />
-        <div className={`${FILTER_ROW} max-[767px]:hidden`}>
-          <FilterSelect label="Department" value={department} onChange={(v) => setFilter({ department: v })} options={[{ value: ALL, label: "All departments" }, ...DEPARTMENT_ORDER.map((d) => ({ value: d, label: DEPARTMENT_LABEL[d] }))]} />
-          <FilterSelect label="Role" value={role} onChange={(v) => setFilter({ role: v })} options={[{ value: ALL, label: "All roles" }, ...roles.map((r) => ({ value: r, label: r }))]} />
-          <FilterSelect
-            label="Status"
+        {/* Desktop: the approved Jobs-style list top (Department | period | Filter, then Quick status chips). No search on this page. */}
+        <div className="flex flex-col gap-4 max-[767px]:hidden">
+          <ListSearchBar
+            kit="cl"
+            label="Filter attendance"
+            leading={{ label: "Department", icon: <UsersRound className="size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />, value: department, onChange: (v) => setFilter({ department: v }), options: [{ value: ALL, label: "All departments" }, ...DEPARTMENT_ORDER.map((d) => ({ value: d, label: DEPARTMENT_LABEL[d] }))] }}
+            middle={
+              <span className="truncate" aria-live="polite">
+                {periodLabel}
+              </span>
+            }
+            filter={{
+              active: [role, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length,
+              resultCount: list.length,
+              onClear: () => setFilter({ role: ALL, outlet: ALL }),
+              children: (
+                <>
+                  <FilterSection title="Role" inline>
+                    <FilterSelect label="Role" value={role} onChange={(v) => setFilter({ role: v })} options={[{ value: ALL, label: "All roles" }, ...roles.map((r) => ({ value: r, label: r }))]} />
+                  </FilterSection>
+                  {allOutlets ? (
+                    <FilterSection title="Outlet" inline>
+                      <FilterSelect label="Outlet" value={outletId} onChange={(v) => setFilter({ outlet: v })} options={[{ value: ALL, label: "All outlets" }, ...outlet.outlets.map((o) => ({ value: o.id, label: o.name }))]} />
+                    </FilterSection>
+                  ) : null}
+                </>
+              ),
+            }}
+          />
+          <QuickChips<string>
+            kit="cl"
+            label="Filter by status"
             value={status}
             onChange={(v) => setFilter({ status: v })}
-            options={[{ value: ALL, label: "All statuses" }, ...ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s] })), { value: "checked-in", label: "Checked in" }]}
+            options={[
+              { key: ALL, label: "All", count: inRange.length },
+              ...ORDER.map((s) => ({ key: s as string, label: STATUS_LABEL[s], count: totals[s] })),
+              { key: "checked-in", label: "Checked in", count: inRange.filter((r) => matchesStatus(r, "checked-in")).length },
+            ]}
           />
-          {allOutlets ? <FilterSelect label="Outlet" value={outletId} onChange={(v) => setFilter({ outlet: v })} options={[{ value: ALL, label: "All outlets" }, ...outlet.outlets.map((o) => ({ value: o.id, label: o.name }))]} /> : null}
         </div>
       </Reveal>
 
