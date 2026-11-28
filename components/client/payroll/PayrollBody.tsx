@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { CircleAlert } from "@/components/applicant/icons";
 import { analyticsFamilyHref } from "@/lib/client/links";
 import { AnalyticsLink } from "../AnalyticsLink";
@@ -12,16 +12,34 @@ import type { PayrollEntry } from "@/lib/client/types";
 import { MoreActions } from "../phone";
 import { StatusChip } from "../StatusChip";
 import { AnalyticsPanel } from "../charts";
-import { ClientEmpty, PageState } from "../states";
+import { ClientEmpty, ClientPageSkeleton, PageState } from "../states";
+import { useClientLive } from "../ClientLiveBoot";
+import { LivePayroll } from "./LivePayroll";
 
 /**
- * Payroll (brief section 22): SCHEDULE VISIBILITY ONLY. No pay actions, no
+ * LIVE (real client user): the pay periods Beeliv has sent, with amounts and "I've paid" (./LivePayroll.tsx,
+ * docs/contracts/payroll.sql). Sample mode keeps the schedule-only page below unchanged.
+ */
+export function PayrollBody() {
+  const live = useClientLive();
+  if (live) {
+    return (
+      <Suspense fallback={<ClientPageSkeleton title="Payroll" layout="cards" />}>
+        <LivePayroll />
+      </Suspense>
+    );
+  }
+  return <SamplePayroll />;
+}
+
+/**
+ * Payroll, sample mode (brief section 22): SCHEDULE VISIBILITY ONLY. No pay actions, no
  * amounts, no salary figures, no payment processing. What the Client may see
  * of salary is still pending Beeliv, so nothing about money is shown or implied.
  * The upcoming card reads the same PayrollVisibility record as the Overview
  * "Next payroll" card, so they always match.
  */
-export function PayrollBody() {
+function SamplePayroll() {
   const { data, status, retry } = usePayrollVisibility();
   return (
     <PageState status={status} title="Payroll" what="your payroll schedule" retry={retry} layout="cards" empty={<Empty />}>

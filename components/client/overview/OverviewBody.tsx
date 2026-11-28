@@ -13,6 +13,7 @@ import { MetricStrip } from "./MetricStrip";
 import { OnboardingWelcome } from "./OnboardingWelcome";
 import { ComplianceCard, PayrollCard } from "./OpsCards";
 import { OverviewError, OverviewSkeleton } from "./OverviewStates";
+import { PayrollBanner } from "./PayrollBanner";
 import { PhoneHome } from "./PhoneHome";
 import { RecruitmentCard } from "./RecruitmentCard";
 import { CoverageCard, WeekStripCard } from "./ScheduleCards";
@@ -51,6 +52,8 @@ export function OverviewBody() {
     <div className="calm-client flex flex-col gap-5 min-[768px]:gap-4">
       {/* New client: the non-blocking "Getting started" card above the Overview; renders nothing once everything is done. */}
       <OnboardingWelcome />
+      {/* Live: payroll due within 3 days or overdue (renders nothing otherwise). */}
+      <PayrollBanner />
       {empty ? (
         <>
           <FreshBanner ov={ov} firstOutlet={outlet.outlets[0] ?? null} />

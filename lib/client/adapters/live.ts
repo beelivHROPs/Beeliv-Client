@@ -9,7 +9,8 @@
  * so Attendance, Schedules and the Overview attendance figures. An empty week is an empty state, never an error.
  * Real since day2-warnings-requests.sql (../requests-live.ts): Workforce Requests (list, detail, new request); and Compliance
  * (document STATUS of ordinary slots only, staff_doc_completion client audience).
- * Everything without a backend yet (candidates, payroll, notifications)
+ * Real since payroll.sql (../payroll-live.ts): Payroll (pay periods Beeliv has sent, with amounts).
+ * Everything without a backend yet (candidates, notifications)
  * is EMPTY: the approved screens show their empty states or Coming soon (components/client/ClientLiveGate.tsx).
  * Nothing is invented. The Beeliv contact is the real support address (hello@beeliv.co, the Supabase/Resend sender).
  */
@@ -20,6 +21,7 @@ import type {
   DepartmentCount,
   DepartmentId,
   OutletScope,
+  PayrollEntry,
   WorkforceMember,
   WorkforceMemberDetail,
 } from "../types";
@@ -29,6 +31,7 @@ import { errorFromReply, isKnownErrorCode, networkError, replyCode } from "../..
 import {
   complianceSummary, createLiveRequest, department, DEPT_LABEL, liveCompliance, liveRequests, markLiveRequestSeen, scopedRequests,
 } from "../requests-live";
+import { livePayroll, payrollInScope } from "../payroll-live";
 
 type PortalOutlet = { outletId: string; outletName: string; clientId: string; clientName: string; city: string };
 type PortalMember = { placementId: string; clientId: string; clientName: string; outletId: string; outletName: string; name: string; role: string; department: string; startDate: string; status: string };
@@ -148,7 +151,14 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
   getRecruitmentSummary: async () => ({ awaitingFeedback: 0, openPositions: 0, positions: [] }),
   // Document STATUS of ordinary slots for the placed staff (GET /api/client/compliance). Same items as the list, so the numbers agree.
   getComplianceSummary: async (scope) => complianceSummary(inScope(await liveCompliance(), scope)),
-  getPayrollVisibility: async () => ({ upcoming: [], history: [] }),
+  // Pay periods Beeliv has sent (GET /api/client/payroll/list, payroll.sql): not yet paid = upcoming, paid = history.
+  async getPayrollVisibility(scope) {
+    const entries: PayrollEntry[] = (await livePayroll()).filter((p) => payrollInScope(p, scope)).map((p) => ({
+      id: p.id, outletId: p.outletId ?? "", outletName: p.outletName || p.clientName, label: p.label, periodStart: p.periodStart,
+      periodEnd: p.periodEnd, scheduledDate: p.dueDate, workforceIncluded: p.staffCount, status: p.status === "paid" ? "completed" : "upcoming",
+    }));
+    return { upcoming: entries.filter((e) => e.status === "upcoming"), history: entries.filter((e) => e.status === "completed") };
+  },
   getRecentActivity: async () => [],
   getNotifications: async () => [],
   markNotificationRead: async () => undefined,

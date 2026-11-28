@@ -15,6 +15,7 @@ import { AttendanceChip, StatusChip, type ChipTone } from "../StatusChip";
 import { AnalyticsPanel } from "../charts";
 import { ClientDocumentActions } from "../compliance/DocumentActions";
 import { useClientLive } from "../ClientLiveBoot";
+import { StaffPayrollPanel } from "../payroll/StaffPayrollPanel";
 
 const COMPLIANCE_LABEL: Record<ComplianceState, string> = { complete: "Complete", outstanding: "Outstanding", "update-required": "Update required", expiring: "Expiring soon" };
 const COMPLIANCE_TONE: Record<ComplianceState, ChipTone> = { complete: "ok", outstanding: "bad", "update-required": "warn", expiring: "warn" };
@@ -250,6 +251,9 @@ export function StaffDetailBody({ id }: { id: string }) {
             {data.history.length === 0 ? <p className="text-[14px] text-(--ap-ink-2)">No assignment history shared yet.</p> : null}
             <p className="mt-2 text-[13px] text-(--ap-muted)">Earlier assignments will appear here once Beeliv confirms what history is shared with you.</p>
           </AnalyticsPanel>
+
+          {/* Live: this person's pay across the periods Beeliv has sent (payroll.sql). */}
+          {live ? <StaffPayrollPanel placementId={m.id} className="min-[1101px]:col-span-2" /> : null}
         </div>
       </div>
       {/* Phones: the one action lives in the sticky bar (the tab bar steps aside on this page). */}

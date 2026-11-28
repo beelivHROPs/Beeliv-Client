@@ -5,6 +5,7 @@ import { limitAuth } from "../auth/rate";
 import { parseShiftRange, projectClientShifts, type ClientShift } from "./shifts";
 import { parseNewStaffRequest, parseRequestId, projectClientRequests, projectReasons, type ClientStaffRequest } from "./requests";
 import { parseNewSupportMessage, projectClientSupport, type ClientSupportMessage } from "./support";
+import { parsePayrollReport, projectClientPayroll, projectClientPayrollItem, type ClientPayrollPeriod } from "./payroll";
 import { projectClientCompletion } from "../staff-documentation/project";
 import type { ClientCompletionDto, ClientStatus } from "../staff-documentation/types";
 import { signStaffPhotos, type StaffPhoto } from "../staff-photos";
@@ -180,6 +181,38 @@ export async function createClientSupport(input: unknown): Promise<{ id: string;
   if (data?.ok !== true) requestRefusal(data);
   if (typeof data.id !== "string" || !UUID.test(data.id) || typeof data.reference !== "string") throw new Error("unavailable");
   return { id: data.id, reference: data.reference.slice(0, 40) };
+}
+
+/* ------------------------------------ Payroll (payroll.sql) ------------------------------------ */
+
+const PAYROLL_REASONS = ["invalid_request", "agreement_required", "no_access", "stale", "invalid_transition", "not_found"];
+function payrollRefusal(data: { reason?: unknown } | null | undefined): never {
+  const reason = typeof data?.reason === "string" ? data.reason : "";
+  throw new Error(PAYROLL_REASONS.includes(reason) ? reason : "unavailable");
+}
+
+/** The pay periods Beeliv has sent for the user's outlets (never drafts), with the full breakdown. */
+export async function readClientPayroll(): Promise<ClientPayrollPeriod[]> {
+  const actor = await verifiedClientActor("payroll", "org_read");
+  const { data, error } = await adminClient("client").rpc("payroll_client_list", { p_actor_uid: actor.uid, p_session_id: actor.sessionId });
+  if (error) throw new Error("unavailable");
+  if (data?.ok !== true) payrollRefusal(data);
+  return projectClientPayroll(data.items);
+}
+
+/** "I've paid": tells Beeliv to confirm the payment (makes no payment). The input is checked before any sign-in work. */
+export async function reportClientPayrollPaid(input: unknown): Promise<ClientPayrollPeriod> {
+  const r = parsePayrollReport(input);
+  if (!r) throw new Error("invalid_request");
+  const actor = await verifiedClientActor("payroll", "org_write");
+  const { data, error } = await adminClient("client").rpc("payroll_client_report_paid", {
+    p_actor_uid: actor.uid, p_session_id: actor.sessionId, p_id: r.id, p_expected_revision: r.expectedRevision,
+  });
+  if (error) throw new Error("unavailable");
+  if (data?.ok !== true) payrollRefusal(data);
+  const item = projectClientPayrollItem(data.item);
+  if (!item) throw new Error("unavailable");
+  return item;
 }
 
 /* ------------------------------------ Compliance (staff_doc_completion, client audience) ------------------------------------ */
