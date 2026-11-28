@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Briefcase, ChevronRight, Plus, UsersRound } from "@/components/applicant/icons";
-import { FilterTabs } from "@/components/applicant/FilterTabs";
+import { QuickChips } from "@/components/shared/search/ListSearchBar";
 import { AnalyticsLink } from "../AnalyticsLink";
 import { PageHeading } from "@/components/applicant/primitives";
 import { useCandidates, useRecruitmentSummary } from "@/lib/client/hooks";
@@ -157,7 +157,8 @@ export function RecruitmentBody({ initialFilter }: { initialFilter: CandidateFil
                       </Chip>
                     ))}
                   </ChipRow>
-                  <FilterTabs
+                  <QuickChips
+                    kit="cl"
                     className="mb-4 max-[767px]:hidden"
                     label="Filter candidates"
                     value={filter}

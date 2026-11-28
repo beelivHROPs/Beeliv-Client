@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FileText, LockKeyhole, ShieldCheck } from "@/components/applicant/icons";
-import { FilterTabs } from "@/components/applicant/FilterTabs";
+import { QuickChips } from "@/components/shared/search/ListSearchBar";
 import { PageHeading } from "@/components/applicant/primitives";
 import { useComplianceSummary, useDocuments } from "@/lib/client/hooks";
 import { daysBetween, dayMonth, plural, todayISO } from "@/lib/client/format";
@@ -151,7 +151,8 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
               </Chip>
             ))}
           </ChipRow>
-          <FilterTabs
+          <QuickChips
+            kit="cl"
             className="mb-4 max-[767px]:hidden"
             label="Filter by status"
             value={filter}
