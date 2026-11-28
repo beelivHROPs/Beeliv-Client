@@ -121,7 +121,7 @@ export function PayrollCard({ className = "" }: { className?: string }) {
       ) : null}
       {status === "ready" ? (
         <p className="mt-3 border-t border-(--ap-line-2) pt-2.5 text-[12px] text-(--ap-muted)">
-          Schedule only. Payment amounts aren&apos;t shown here. <Link href="/client/payroll" className="font-bold text-(--ap-violet)">Payroll</Link>
+          Amounts, due dates and the full breakdown are on <Link href="/client/payroll" className="font-bold text-(--ap-violet)">Payroll</Link>.
         </p>
       ) : null}
     </AnalyticsPanel>
