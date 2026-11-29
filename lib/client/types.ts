@@ -118,6 +118,8 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
   /** Recorded clock-in (present / late). Null when absent or on leave. */
   clockIn: ClockTime | null;
+  /** Live only: checked out before the shift ended, or no check-out 2 hours after it. */
+  note?: "left-early" | "incomplete" | null;
 }
 
 export interface DateRange {

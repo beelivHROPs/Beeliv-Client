@@ -22,6 +22,8 @@ export type LiveShiftStatus = "scheduled" | "present" | "late" | "absent" | "on_
 export type LiveShift = {
   shiftId: string; date: ISODate; start: string; end: string; breakMins: number; role: string; section: string;
   outletId: string; outletName: string; staffName: string; checkInAt: string | null; checkOutAt: string | null; status: LiveShiftStatus;
+  /** shift-checkout-early.sql (older replies leave them out). */
+  leftEarly?: boolean; incomplete?: boolean;
 };
 /** Who a shift's person is on the Client's own staff list (placement id), when that can be told for certain. */
 export type MemberLookup = (outletId: string, staffName: string) => string | null;
@@ -110,6 +112,7 @@ export function toRecords(items: LiveShift[], lookup: MemberLookup): AttendanceR
       id: s.shiftId, date: s.date, memberId: memberIdOf(s, lookup), staffId: "", staffName: s.staffName, role: s.role,
       departmentId: departmentOf(s.section, s.role), outletId: s.outletId, shift: shiftBand(s.start), status: STATUS[s.status],
       clockIn: s.status === "present" || s.status === "late" ? clockIn(s.checkInAt) : null,
+      note: s.incomplete ? ("incomplete" as const) : s.leftEarly ? ("left-early" as const) : null,
     }))
     .sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : a.date < b.date ? 1 : -1));
 }
