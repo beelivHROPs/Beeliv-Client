@@ -9,11 +9,13 @@ export type PayrollStatus = "due" | "reported" | "paid";
 export type PayrollShownStatus = PayrollStatus | "overdue";
 export type PayrollLine = { placementId: string; name: string; role: string; days: number | null; amount: number };
 export type PayrollEvent = { action: string; at: string; by: string };
+/** The Beeliv account to pay into (payroll-account-cancel.sql); null until the Head of Operations sets it. */
+export type PayrollPayTo = { bankName: string; accountName: string; accountNumber: string; note: string };
 export type PayrollPeriod = {
   id: string; reference: string; clientName: string; outletId: string | null; outletName: string; label: string;
   periodStart: string; periodEnd: string; dueDate: string; status: PayrollStatus; shownStatus: PayrollShownStatus; daysLate: number;
   fee: number; note: string; revision: number; staffPay: number; total: number; staffCount: number;
-  paidAt: string; reportedAt: string; lastReminderAt: string; lines: PayrollLine[]; history: PayrollEvent[];
+  paidAt: string; reportedAt: string; lastReminderAt: string; payTo: PayrollPayTo | null; lines: PayrollLine[]; history: PayrollEvent[];
 };
 
 export const PAYROLL_STATUS_LABEL: Record<PayrollShownStatus, string> = { due: "Due", overdue: "Overdue", reported: "Payment reported", paid: "Paid" };
@@ -36,6 +38,7 @@ export function toPayrollPeriod(raw: unknown): PayrollPeriod | null {
     shownStatus: SHOWN.find((s) => s === r.shownStatus) ?? status, daysLate: num(r.daysLate), fee: num(r.fee), note: str(r.note),
     revision: num(r.revision) || 1, staffPay: num(r.staffPay), total: num(r.total), staffCount: num(r.staffCount),
     paidAt: str(r.paidAt), reportedAt: str(r.reportedAt), lastReminderAt: str(r.lastReminderAt),
+    payTo: ((t) => (t && str(t.accountNumber) ? { bankName: str(t.bankName), accountName: str(t.accountName), accountNumber: str(t.accountNumber), note: str(t.note) } : null))(rec(r.payTo)),
     lines: (Array.isArray(r.lines) ? r.lines : []).flatMap((x): PayrollLine[] => {
       const l = rec(x);
       return l ? [{ placementId: str(l.placementId), name: str(l.name), role: str(l.role), days: typeof l.days === "number" ? l.days : null, amount: num(l.amount) }] : [];

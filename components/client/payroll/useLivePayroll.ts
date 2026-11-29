@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { invalidateLivePayroll, livePayroll, type PayrollPeriod } from "@/lib/client/payroll-live";
+import { invalidateLivePayroll, livePayroll, reportLivePayrollPaid, type PayrollPeriod } from "@/lib/client/payroll-live";
+import { mockPayroll, reportMockPayrollPaid } from "@/lib/client/payroll-mock";
+import { useClientLive } from "../ClientLiveBoot";
 
 export type LivePayroll = {
   items: PayrollPeriod[] | null;
@@ -9,10 +11,17 @@ export type LivePayroll = {
   retry: () => void;
   /** Swap in a period the server just returned (after "I've paid"). */
   replace: (p: PayrollPeriod) => void;
+  /** "I've paid" against the same source the list came from. Resolves with the updated period. */
+  report: (p: { id: string; revision: number }) => Promise<PayrollPeriod>;
 };
 
-/** The live pay periods (lib/client/payroll-live.ts). `enabled` false (sample mode) never fetches. */
+/**
+ * The pay periods: live reads lib/client/payroll-live.ts (real data only); sample mode reads the in-memory sample periods
+ * in lib/client/payroll-mock.ts, in the same shape, so every payroll screen is the same component in both modes.
+ * `enabled` false never loads.
+ */
 export function useLivePayroll(enabled = true): LivePayroll {
+  const live = useClientLive();
   const [items, setItems] = useState<PayrollPeriod[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -20,7 +29,7 @@ export function useLivePayroll(enabled = true): LivePayroll {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    livePayroll().then(
+    (live ? livePayroll() : mockPayroll()).then(
       (list) => {
         if (cancelled) return;
         setItems(list);
@@ -33,7 +42,7 @@ export function useLivePayroll(enabled = true): LivePayroll {
     return () => {
       cancelled = true;
     };
-  }, [enabled, attempt]);
+  }, [enabled, attempt, live]);
 
   const retry = useCallback(() => {
     invalidateLivePayroll();
@@ -46,5 +55,7 @@ export function useLivePayroll(enabled = true): LivePayroll {
     setItems((list) => (list ? list.map((x) => (x.id === p.id ? p : x)) : list));
   }, []);
 
-  return { items, failed, retry, replace };
+  const report = useCallback((p: { id: string; revision: number }) => (live ? reportLivePayrollPaid(p) : reportMockPayrollPaid(p)), [live]);
+
+  return { items, failed, retry, replace, report };
 }

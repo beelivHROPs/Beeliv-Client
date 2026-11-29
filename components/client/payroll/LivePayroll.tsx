@@ -7,7 +7,7 @@ import { PageHeading } from "@/components/applicant/primitives";
 import { toast } from "@/components/ui/toast";
 import { fullDay, isDate, toISODate } from "@/lib/client/format";
 import { useOutletScope } from "@/lib/client/outlet";
-import { naira, PAYROLL_STATUS_LABEL, payrollInScope, reportLivePayrollPaid, type PayrollPeriod, type PayrollShownStatus } from "@/lib/client/payroll-live";
+import { naira, PAYROLL_STATUS_LABEL, payrollInScope, type PayrollPayTo, type PayrollPeriod, type PayrollShownStatus } from "@/lib/client/payroll-live";
 import { useUrlParams } from "@/lib/client/url-state";
 import { ExplainedError, errorMessage } from "@/lib/shared/error-messages";
 import { PersonPhoto } from "../PersonPhoto";
@@ -35,12 +35,12 @@ const onDay = (at: string) => {
 };
 
 /**
- * Client Payroll, LIVE (docs/contracts/payroll.sql; payroll preview board, section 3): the pay periods Beeliv has sent, each
+ * Client Payroll (live: docs/contracts/payroll.sql; sample mode: the same page over lib/client/payroll-mock.ts; payroll preview board, section 3): the pay periods Beeliv has sent, each
  * with its amount, due date, status and full breakdown (each staff member's pay, the Beeliv service fee and the total).
  * "I've paid" only tells Beeliv to confirm the payment; nothing here makes or triggers a payment.
  */
 export function LivePayroll() {
-  const { items: all, failed, retry, replace } = useLivePayroll();
+  const { items: all, failed, retry, replace, report } = useLivePayroll();
   const scope = useOutletScope();
   const { get, set } = useUrlParams();
   const [filter, setFilter] = useState<Filter>("all");
@@ -64,7 +64,7 @@ export function LivePayroll() {
           {banner ? <PayrollDueBanner p={banner} link={false} /> : null}
           <PageHeading title="Payroll" />
           <div className="grid grid-cols-1 items-start gap-4 min-[768px]:gap-5 min-[1101px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <MainCard p={selected} onReported={replace} onStale={retry} />
+            <MainCard p={selected} report={report} onReported={replace} onStale={retry} />
             <Breakdown key={selected.id} p={selected} />
           </div>
           {others.length ? (
@@ -127,13 +127,13 @@ function FilterChips({ value, onChange, counts }: { value: Filter; onChange: (f:
   );
 }
 
-function MainCard({ p, onReported, onStale }: { p: PayrollPeriod; onReported: (p: PayrollPeriod) => void; onStale: () => void }) {
+function MainCard({ p, report: reportPaid, onReported, onStale }: { p: PayrollPeriod; report: (p: PayrollPeriod) => Promise<PayrollPeriod>; onReported: (p: PayrollPeriod) => void; onStale: () => void }) {
   const [busy, setBusy] = useState(false);
   const report = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const next = await reportLivePayrollPaid(p);
+      const next = await reportPaid(p);
       onReported(next);
       toast.add({ title: "Beeliv has been told", description: "Beeliv will confirm the payment. Nothing has been paid from this app.", type: "success" });
     } catch (err) {
@@ -153,6 +153,7 @@ function MainCard({ p, onReported, onStale }: { p: PayrollPeriod; onReported: (p
       <b className="mt-1.5 block text-[40px] leading-tight font-extrabold tracking-[-.02em] text-(--ap-ink) tabular-nums max-[767px]:text-[34px]">{naira(p.total)}</b>
       <p className="text-[15px] font-bold text-(--ap-ink)">{[p.label, when].filter(Boolean).join(" · ")}</p>
       {p.outletName || p.clientName ? <p className="text-[13px] text-(--ap-muted)">{p.outletName || p.clientName}</p> : null}
+      {p.payTo ? <PayTo t={p.payTo} /> : null}
       <p className="mt-1 text-[14px] text-(--ap-ink-2)">
         {p.note || `Salaries for ${p.staffCount === 1 ? "1 staff member" : `${p.staffCount} staff`} and the Beeliv service fee.`}
       </p>
@@ -178,6 +179,44 @@ function MainCard({ p, onReported, onStale }: { p: PayrollPeriod; onReported: (p
         <p className="mt-2 text-[13px] text-(--ap-muted)">Tapping &quot;I&apos;ve paid&quot; tells Beeliv to confirm it. It does not make a payment.</p>
       ) : null}
     </article>
+  );
+}
+
+/** "Pay to": the Beeliv account set by the Head of Operations (payroll-account-cancel.sql), with a copy button for the number. */
+function PayTo({ t }: { t: PayrollPayTo }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(t.accountNumber);
+      toast.add({ title: "Account number copied", description: t.accountNumber, type: "success" });
+    } catch {
+      toast.add({ title: "Couldn't copy", description: "Select the number and copy it instead.", type: "error" });
+    }
+  };
+  const row = "flex items-center justify-between gap-3 py-1.5 text-[14px]";
+  return (
+    <section aria-label="Pay to" className="mt-3 rounded-2xl border border-(--ap-line) px-4 py-3">
+      <span className="block text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase">Pay to</span>
+      <dl className="m-0 mt-1">
+        <div className={row}>
+          <dt className="text-(--ap-muted)">Bank</dt>
+          <dd className="m-0 text-right font-semibold text-(--ap-ink)">{t.bankName}</dd>
+        </div>
+        <div className={row}>
+          <dt className="text-(--ap-muted)">Account name</dt>
+          <dd className="m-0 min-w-0 truncate text-right font-semibold text-(--ap-ink)">{t.accountName}</dd>
+        </div>
+        <div className={row}>
+          <dt className="text-(--ap-muted)">Account number</dt>
+          <dd className="m-0 flex items-center gap-2">
+            <b className="text-[15px] tracking-wide text-(--ap-ink) tabular-nums">{t.accountNumber}</b>
+            <button type="button" onClick={copy} className="ap-btn ap-btn-s ap-btn-sm h-8 px-3 text-[13px]" aria-label={`Copy account number ${t.accountNumber}`}>
+              Copy
+            </button>
+          </dd>
+        </div>
+      </dl>
+      {t.note ? <p className="mt-1 text-[13px] text-(--ap-muted)">{t.note}</p> : null}
+    </section>
   );
 }
 
