@@ -64,6 +64,8 @@ export function AttendanceDetailSheet({ r, outletName, onClose }: { r: Attendanc
           <div className="mt-4 rounded-2xl bg-(--ap-tint-soft) p-4">
             <AttendanceChip status={r.status} />
             <p className="mt-2 text-[14px] text-(--ap-ink-2)">{NOTE[r.status]}</p>
+            {r.note === "left-early" ? <p className="mt-1 text-[14px] font-semibold text-(--ap-ink)">Left before the end of the shift.</p> : null}
+            {r.note === "incomplete" ? <p className="mt-1 text-[14px] font-semibold text-(--ap-warn)">No check-out was recorded. Beeliv will correct it.</p> : null}
           </div>
           <div className="mt-4">
             <Field label="Date">{fullDay(r.date)}</Field>
