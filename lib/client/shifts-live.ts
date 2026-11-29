@@ -113,6 +113,8 @@ export function toRecords(items: LiveShift[], lookup: MemberLookup): AttendanceR
       departmentId: departmentOf(s.section, s.role), outletId: s.outletId, shift: shiftBand(s.start), status: STATUS[s.status],
       clockIn: s.status === "present" || s.status === "late" ? clockIn(s.checkInAt) : null,
       note: s.incomplete ? ("incomplete" as const) : s.leftEarly ? ("left-early" as const) : null,
+      clockOut: s.status === "present" || s.status === "late" ? clockIn(s.checkOutAt) : null,
+      shiftStart: s.start, shiftEnd: s.end,
     }))
     .sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : a.date < b.date ? 1 : -1));
 }

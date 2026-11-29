@@ -120,6 +120,10 @@ export interface AttendanceRecord {
   clockIn: ClockTime | null;
   /** Live only: checked out before the shift ended, or no check-out 2 hours after it. */
   note?: "left-early" | "incomplete" | null;
+  /** Live only: recorded clock-out and the shift's planned times ("08:00", "16:00"). */
+  clockOut?: ClockTime | null;
+  shiftStart?: ClockTime;
+  shiftEnd?: ClockTime;
 }
 
 export interface DateRange {
