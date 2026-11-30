@@ -124,7 +124,7 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
             </AnalyticsPanel>
           </div>
           <AnalyticsPanel title="Attendance records" subtitle={f.status ? `Filtered to ${STATUS_LABEL[f.status as AttendanceStatus]}` : "Most recent first"} href={attendanceHref()} hrefLabel="Open in Attendance">
-            {rows.length === 0 ? <NoMatch onClear={clear} height={150} /> : <RecordsTable rows={rows} columns={columns} rowKey={(r) => r.id} caption="Attendance" />}
+            {rows.length === 0 ? <NoMatch onClear={clear} height={150} /> : <RecordsTable rows={rows} columns={columns} rowKey={(r) => r.id} rowHref={(r) => attendanceHref({ date: r.date })} hrefLabel="View in Attendance" caption="Attendance" />}
           </AnalyticsPanel>
         </>
       )}

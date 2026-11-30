@@ -104,7 +104,7 @@ export function ComplianceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
             </div>
           </AnalyticsPanel>
           <AnalyticsPanel title="Compliance records" subtitle={f.status ? `Filtered to ${COMPLIANCE_STATE[f.status as ComplianceState].label}` : "Needing attention first"} href={complianceHref()} hrefLabel="Open in Compliance">
-            {rows.length === 0 ? <NoMatch onClear={clear} height={150} /> : <RecordsTable rows={rows} columns={columns} rowKey={(d) => d.id} caption="Compliance" />}
+            {rows.length === 0 ? <NoMatch onClear={clear} height={150} /> : <RecordsTable rows={rows} columns={columns} rowKey={(d) => d.id} rowHref={(d) => complianceHref({ status: d.state })} hrefLabel="View in Documents" caption="Compliance" />}
           </AnalyticsPanel>
         </>
       )}

@@ -43,7 +43,7 @@ export function WorkforceToday({ className = "" }: { className?: string }) {
       {status === "empty" ? <ChartEmptyState icon={Clock3} title="No attendance recorded today" description="When your staff are scheduled and clock in, they'll appear here. Nothing is estimated in the meantime." height={260} /> : null}
       {status === "ready" ? (
         <>
-          <div role="group" aria-label="Filter today's workforce" className="mb-3 flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Filter today's workforce" className="pill-row pill-row-pad mb-2 flex items-center gap-2">
             {TABS.map((t) => (
               <button
                 key={t.key}

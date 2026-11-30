@@ -113,7 +113,7 @@ export function LivePayroll() {
 
 function FilterChips({ value, onChange, counts }: { value: Filter; onChange: (f: Filter) => void; counts: number[] }) {
   return (
-    <div role="group" aria-label="Show periods" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Show periods" className="pill-row pill-row-pad flex gap-2">
       {FILTERS.map((f, i) => {
         const on = value === f.id;
         return (
