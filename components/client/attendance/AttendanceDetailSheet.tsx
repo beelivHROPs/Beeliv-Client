@@ -22,6 +22,20 @@ const NOTE: Record<AttendanceRecord["status"], string> = {
   "on-leave": "On approved leave for this day.",
 };
 
+/** "Morning · 8:00 AM - 4:00 PM" when the planned times are known. */
+function shiftText(r: AttendanceRecord): string {
+  const band = SHIFTS[r.shift]?.label ?? "";
+  if (!r.shiftStart || !r.shiftEnd) return band || "—";
+  return [band, `${formatClock(r.shiftStart)} – ${formatClock(r.shiftEnd)}`].filter(Boolean).join(" · ");
+}
+/** "7h 30m" between two clock times (overnight shifts wrap past midnight). */
+function worked(a: string, b: string): string {
+  const mins = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+  let d = mins(b) - mins(a);
+  if (d < 0) d += 24 * 60;
+  return `${Math.floor(d / 60)}h ${String(d % 60).padStart(2, "0")}m`;
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-t border-(--ap-line-2) py-3 first:border-t-0">
@@ -69,8 +83,11 @@ export function AttendanceDetailSheet({ r, outletName, onClose }: { r: Attendanc
           </div>
           <div className="mt-4">
             <Field label="Date">{fullDay(r.date)}</Field>
-            <Field label="Shift">{SHIFTS[r.shift]?.label ?? "—"}</Field>
+            <Field label="Shift">{shiftText(r)}</Field>
             <Field label="Clock-in">{r.clockIn ? formatClock(r.clockIn) : "Not recorded"}</Field>
+            <Field label="Clock-out">{r.clockOut ? formatClock(r.clockOut) : r.clockIn ? (r.note === "incomplete" ? "Not recorded" : "Still on shift") : "Not recorded"}</Field>
+            {r.clockIn && r.clockOut ? <Field label="Time worked">{worked(r.clockIn, r.clockOut)}</Field> : null}
+            <Field label="Role">{r.role || "—"}</Field>
             <Field label="Department">{DEPARTMENT_LABEL[r.departmentId] ?? "—"}</Field>
             {outletName ? <Field label="Outlet">{outletName}</Field> : null}
           </div>
