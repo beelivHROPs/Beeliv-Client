@@ -72,7 +72,7 @@ function seed(): PayrollPeriod[] {
     const fee = Math.round((staffPay * 0.1) / 5_000) * 5_000;
     n += 1;
     return {
-      id: `cpay-${outletId}-${m.start.slice(0, 7)}`, reference: `BLV-PAY-PLACEHOLDER-${String(100 + n)}`, clientName: CLIENT_NAME, outletId, outletName: outlet.name,
+      id: `cpay-${outletId}-${m.start.slice(0, 7)}`, reference: `BLV-PAY-${String(32 - n).padStart(6, "0")}`, clientName: CLIENT_NAME, outletId, outletName: outlet.name,
       label: m.label, periodStart: m.start, periodEnd: m.end, dueDate: addDays(todayISO(), dueIn), status, shownStatus: status, daysLate: 0,
       fee, note: "", revision: history.length, staffPay, total: staffPay + fee, staffCount: lines.length,
       paidAt: "", reportedAt: "", lastReminderAt: "", payTo: { ...PAY_TO }, lines, history, ...extra,

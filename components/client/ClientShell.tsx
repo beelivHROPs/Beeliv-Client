@@ -18,7 +18,7 @@ import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Bell, ChevronDown, ChevronLeft, LogOut, Menu, Moon, Settings, Sun, UserRound, X } from "@/components/applicant/icons";
@@ -28,6 +28,9 @@ import { clientKindOf, fromClient } from "@/lib/notifications/adapters";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { markNotificationRead } from "@/lib/client/service";
 import { soundForKinds } from "@/lib/notifications/catalog";
+import { useLiveNotifications } from "@/lib/notifications/live";
+import type { SharedNotification } from "@/lib/notifications/types";
+import { useClientLive } from "./ClientLiveBoot";
 import { ConfirmHost } from "@/components/applicant/ConfirmDialog";
 import { newsreader } from "@/components/applicant/fonts";
 import { MotionRoot, SPRING, SwipeSheet, useIsClient } from "@/components/applicant/motion";
@@ -41,7 +44,7 @@ import { useClientSession, useNotifications, useOnboarding, useRecruitmentSummar
 import { NEW_REQUEST_HREF } from "@/lib/client/links";
 import { ALL_SCOPE, scopeLabel, syncSession, useOutletState } from "@/lib/client/outlet";
 import { setClientDark, useClientDark } from "@/lib/client/theme";
-import type { BeelivTeam, ClientNotification, ClientSession } from "@/lib/client/types";
+import type { BeelivTeam, ClientSession } from "@/lib/client/types";
 import "./overview/calm.css";
 import { topbarCircle, TopbarLink } from "@/components/shared/mobile/TopbarButton";
 import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
@@ -71,7 +74,12 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
   const { data: notes } = useNotifications();
   const { data: rec } = useRecruitmentSummary();
   const outlet = useOutletState();
-  const unread = (notes ?? []).filter((n) => !n.read).length;
+  // Live (real client user): the bell reads the real notifications; sample mode keeps the sample ones.
+  const live = useClientLive();
+  const liveBell = useLiveNotifications("client", live);
+  const unread = live ? liveBell.unread : (notes ?? []).filter((n) => !n.read).length;
+  const bellItems = useMemo(() => (live ? liveBell.items : (notes ?? []).map(fromClient)), [live, liveBell.items, notes]);
+  const openNote = live ? liveBell.markRead : markNotificationRead;
   const counts: Record<string, number> = { "/client/recruitment": rec?.awaitingFeedback ?? 0 };
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
   const gate = session && session.accountState !== "active" ? session.accountState : null;
@@ -87,6 +95,16 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
     // The sound belongs to the event (lib/notifications/catalog.ts): request updates and new candidates are a wood block.
     playAdminSound(soundForKinds(fresh.map(clientKindOf)) ?? "notify");
   }, [notes]);
+  // Live: the same sound when the unread count goes UP after the first load (never on first load).
+  const liveSeen = useRef<{ unread: number; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!live || liveBell.status !== "ready") return;
+    const before = liveSeen.current;
+    liveSeen.current = { unread: liveBell.unread, ids: new Set(liveBell.items.map((n) => n.id)) };
+    if (!before || liveBell.unread <= before.unread) return;
+    const fresh = liveBell.items.filter((n) => n.readAt === null && !before.ids.has(n.id));
+    playAdminSound(soundForKinds(fresh.map((n) => n.kind)) ?? "notify");
+  }, [live, liveBell.status, liveBell.unread, liveBell.items]);
 
   // The session defines which scopes exist; the outlet store follows it.
   useEffect(() => syncSession(session), [session]);
@@ -99,7 +117,7 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
         <Sidebar pathname={pathname} counts={counts} session={session} locked={setupLocked} />
 
         <div className="relative min-w-0">
-          <DesktopTopbar unread={unread} notes={notes ?? []} session={session} />
+          <DesktopTopbar unread={unread} items={bellItems} onOpenNote={openNote} session={session} />
           {gate ? null : <MobileTopbar unread={unread} pathname={pathname} session={session} />}
 
           <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1360px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20 min-[1600px]:max-w-none">
@@ -286,9 +304,8 @@ function BellDot({ unread, size = "size-[19px]" }: { unread: number; size?: stri
   );
 }
 
-function NotificationsPopover({ unread, notes }: { unread: number; notes: ClientNotification[] }) {
+function NotificationsPopover({ unread, items, onOpenNote }: { unread: number; items: SharedNotification[]; onOpenNote: (id: string) => unknown }) {
   const [open, setOpen] = useState(false);
-  const items = notes.map(fromClient);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="relative inline-flex size-11 items-center justify-center rounded-xl text-(--ap-ink-2) hover:bg-(--ap-line-2)" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
@@ -300,7 +317,7 @@ function NotificationsPopover({ unread, notes }: { unread: number; notes: Client
           viewAllHref={CLIENT_NOTIFICATIONS_HREF}
           onNavigate={() => setOpen(false)}
           onOpen={(n) => {
-            if (n.readAt === null) void markNotificationRead(n.id);
+            if (n.readAt === null) void onOpenNote(n.id);
           }}
         />
       </PopoverContent>
@@ -366,13 +383,13 @@ function ProfileMenu({ session }: { session: ClientSession | null }) {
   );
 }
 
-function DesktopTopbar({ unread, notes, session }: { unread: number; notes: ClientNotification[]; session: ClientSession | null }) {
+function DesktopTopbar({ unread, items, onOpenNote, session }: { unread: number; items: SharedNotification[]; onOpenNote: (id: string) => unknown; session: ClientSession | null }) {
   return (
     <header style={{ viewTransitionName: "ap-topbar" }} className="sticky top-0 z-20 hidden h-[72px] items-center gap-4 border-b border-(--ap-line) bg-white/92 px-7 backdrop-blur-md min-[768px]:flex min-[1361px]:px-10">
       <SearchBox />
       <div className="ml-auto flex items-center gap-2">
         <OutletSwitcher theme={THEME} />
-        <NotificationsPopover unread={unread} notes={notes} />
+        <NotificationsPopover unread={unread} items={items} onOpenNote={onOpenNote} />
         <ProfileMenu session={session} />
       </div>
     </header>
