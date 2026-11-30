@@ -111,7 +111,7 @@ export function RecruitmentAnalytics({ f, clear }: { f: AnalyticsFilters; clear:
             </ul>
           </AnalyticsPanel>
           <AnalyticsPanel title="Recruitment records" subtitle="Open positions for your outlets">
-            <RecordsTable rows={positions} columns={columns} rowKey={(p) => p.id} rowHref={(p) => (p.requestId ? requestHref(p.requestId) : undefined)} caption="Recruitment" />
+            <RecordsTable rows={positions} columns={columns} rowKey={(p) => p.id} rowHref={(p) => (p.requestId ? requestHref(p.requestId) : undefined)} hrefLabel="View request" caption="Recruitment" />
           </AnalyticsPanel>
         </>
       )}

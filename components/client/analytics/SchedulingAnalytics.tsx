@@ -61,7 +61,7 @@ export function SchedulingAnalytics() {
         </div>
       </AnalyticsPanel>
       <AnalyticsPanel title="This week" subtitle="Staff scheduled per day, Monday to Sunday" href={SCHEDULES_HREF} hrefLabel="Open in Schedules">
-        <RecordsTable rows={week.data ?? []} columns={columns} rowKey={(d) => d.date} rowHref={(d) => `${SCHEDULES_HREF}?date=${d.date}`} caption="Weekly schedule" pageSize={7} />
+        <RecordsTable rows={week.data ?? []} columns={columns} rowKey={(d) => d.date} rowHref={(d) => `${SCHEDULES_HREF}?date=${d.date}`} hrefLabel="View in Schedules" caption="Weekly schedule" pageSize={7} />
       </AnalyticsPanel>
     </AnalyticsState>
   );

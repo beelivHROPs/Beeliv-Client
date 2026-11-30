@@ -51,7 +51,7 @@ export function PayrollAnalytics({ f, clear }: { f: AnalyticsFilters; clear: () 
             ]}
           />
           <AnalyticsPanel title="Payroll schedule and history" subtitle="Pay periods, most recent first" href="/client/payroll" hrefLabel="Open Payroll">
-            <RecordsTable rows={rows} columns={columns} rowKey={(p) => p.id} caption="Payroll schedule" />
+            <RecordsTable rows={rows} columns={columns} rowKey={(p) => p.id} rowHref={() => "/client/payroll"} hrefLabel="View in Payroll" caption="Payroll schedule" />
             <p className="mt-3 text-[12px] text-(--ap-muted)">Schedule visibility only. Payment amounts and salary figures aren&apos;t shown until Beeliv confirms them.</p>
           </AnalyticsPanel>
         </>

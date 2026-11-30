@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useWorkforce } from "@/lib/client/hooks";
 import { DEPARTMENT_LABEL, DEPARTMENT_ORDER, SHIFTS } from "@/lib/client/labels";
 import { dayMonth } from "@/lib/client/format";
-import { workforceHref } from "@/lib/client/links";
+import { staffHref, workforceHref } from "@/lib/client/links";
 import { useOutletState } from "@/lib/client/outlet";
 import type { WorkforceMember } from "@/lib/client/types";
 import { AnalyticsPanel, HorizontalBarChart, MetricSummary, type BarRow } from "../charts";
@@ -71,7 +71,7 @@ export function WorkforceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: (
             </AnalyticsPanel>
           </div>
           <AnalyticsPanel title="Workforce records" subtitle="The staff behind these figures" href={workforceHref()} hrefLabel="Open in My Workforce">
-            <RecordsTable rows={rows} columns={columns} rowKey={(m) => m.id} caption="Workforce" />
+            <RecordsTable rows={rows} columns={columns} rowKey={(m) => m.id} rowHref={(m) => staffHref(m.id)} hrefLabel="View staff profile" caption="Workforce" />
           </AnalyticsPanel>
         </>
       )}
