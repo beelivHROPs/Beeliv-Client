@@ -77,7 +77,6 @@ export function PayrollInvoice({ p }: { p: PayrollPeriod }) {
           <dt className="text-(--ap-muted)">Invoice no.</dt>
           <dd className="m-0 flex items-center justify-end gap-2 max-[520px]:justify-start">
             <b className="text-(--ap-ink) tabular-nums">{p.reference}</b>
-            <CopyButton value={p.reference} what="Invoice number" />
           </dd>
           {issued ? (
             <>
@@ -217,6 +216,8 @@ function Lines({ p }: { p: PayrollPeriod }) {
 /** Invoice footer: the Beeliv account set by the Head of Operations (payroll-account-cancel.sql), each value copyable. */
 function PaymentDetails({ p }: { p: PayrollPeriod }) {
   const t: PayrollPayTo | null = p.payTo;
+  // Nothing left to pay (paid, or already reported as paid): the details stay readable, with nothing to copy.
+  const payable = p.status === "due";
   const row = "flex items-center justify-between gap-3 border-t border-(--ap-line-2) py-2.5 text-[14px] first:border-t-0";
   return (
     <section aria-label="Payment details" className="rounded-2xl border border-(--ap-line) px-4 py-3 min-[768px]:px-5">
@@ -236,25 +237,24 @@ function PaymentDetails({ p }: { p: PayrollPeriod }) {
               <dt className="text-(--ap-muted)">Account number</dt>
               <dd className="m-0 flex items-center gap-2">
                 <b className="text-[15px] tracking-wide text-(--ap-ink) tabular-nums">{t.accountNumber}</b>
-                <CopyButton value={t.accountNumber} what="Account number" />
+                {payable ? <CopyButton value={t.accountNumber} what="Account number" /> : null}
               </dd>
             </div>
             <div className={row}>
               <dt className="text-(--ap-muted)">Amount</dt>
               <dd className="m-0 flex items-center gap-2">
                 <b className="text-[15px] text-(--ap-ink) tabular-nums">{naira(p.total)}</b>
-                <CopyButton value={plainAmount(p.total)} what="Amount" />
+                {payable ? <CopyButton value={plainAmount(p.total)} what="Amount" /> : null}
               </dd>
             </div>
             <div className={row}>
               <dt className="text-(--ap-muted)">Narration / reference</dt>
               <dd className="m-0 flex min-w-0 items-center gap-2">
                 <b className="truncate text-[15px] text-(--ap-ink) tabular-nums">{p.reference}</b>
-                <CopyButton value={p.reference} what="Narration" />
               </dd>
             </div>
           </dl>
-          <p className="mt-1 text-[13px] text-(--ap-muted)">Use the invoice number as the transfer narration.</p>
+          {payable ? <p className="mt-1 text-[13px] text-(--ap-muted)">Use the invoice number as the transfer narration.</p> : null}
         </>
       ) : (
         <p className="mt-1.5 text-[14px] text-(--ap-muted)">Beeliv will add the payment account soon.</p>

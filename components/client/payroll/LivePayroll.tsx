@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { PageHeading } from "@/components/applicant/primitives";
 import { isDate } from "@/lib/client/format";
 import { useOutletScope } from "@/lib/client/outlet";
@@ -11,6 +11,7 @@ import { AnalyticsPanel } from "../charts";
 import { ClientEmpty, PageState } from "../states";
 import { dayMonthLong, PayrollDueBanner, urgentPeriod } from "./PayrollDueBanner";
 import { InvoiceActions, PayrollInvoice } from "./PayrollInvoice";
+import { PeriodSheet } from "./PeriodSheet";
 import { useLivePayroll } from "./useLivePayroll";
 
 export const PAYROLL_TONE: Record<PayrollShownStatus, ChipTone> = { due: "info", overdue: "bad", reported: "warn", paid: "ok" };
@@ -33,6 +34,8 @@ export function LivePayroll() {
   const { items: all, failed, retry, replace, report } = useLivePayroll();
   const scope = useOutletScope();
   const { get, set } = useUrlParams();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const closeSheet = useCallback(() => setOpenId(null), []);
   const [filter, setFilter] = useState<Filter>("all");
   const items = useMemo(() => (all ?? []).filter((p) => payrollInScope(p, scope)), [all, scope]);
   const status = failed ? "error" : !all ? "loading" : items.length === 0 ? "empty" : "ready";
@@ -41,6 +44,7 @@ export function LivePayroll() {
   const selected = items.find((p) => p.id === wanted) ?? urgentPeriod(items) ?? items.find((p) => p.status !== "paid") ?? items[0] ?? null;
   const banner = urgentPeriod(items);
   const others = items.filter((p) => p.id !== selected?.id);
+  const opened = others.find((p) => p.id === openId) ?? null;
   const listed = others.filter((p) => matches(p, filter));
   const select = (id: string) => {
     set({ period: id });
@@ -70,7 +74,7 @@ export function LivePayroll() {
                     <li key={p.id} className="border-t border-(--ap-line-2) first:border-t-0">
                       <button
                         type="button"
-                        onClick={() => select(p.id)}
+                        onClick={() => setOpenId(p.id)}
                         className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 py-3 text-left hover:bg-(--ap-tint-soft) max-[520px]:grid-cols-[minmax(0,1fr)_auto]"
                       >
                         <span className="min-w-0 leading-tight">
@@ -89,6 +93,17 @@ export function LivePayroll() {
                 </ul>
               )}
             </AnalyticsPanel>
+          ) : null}
+          {opened ? (
+            <PeriodSheet
+              p={opened}
+              tone={PAYROLL_TONE[opened.shownStatus]}
+              onClose={closeSheet}
+              onView={() => {
+                closeSheet();
+                select(opened.id);
+              }}
+            />
           ) : null}
         </div>
       ) : null}

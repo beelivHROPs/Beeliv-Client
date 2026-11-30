@@ -74,8 +74,8 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
 
   const rows = useMemo(() => (f.status ? base.filter((r) => r.status === f.status) : base), [base, f.status]);
   const columns: Column<AttendanceRecord>[] = [
-    { key: "date", header: "Date", cell: (r) => dayMonth(r.date) },
     { key: "name", header: "Staff", primary: true, cell: (r) => r.staffName },
+    { key: "date", header: "Date", cell: (r) => dayMonth(r.date) },
     { key: "role", header: "Role", cell: (r) => r.role },
     { key: "dept", header: "Department", cell: (r) => DEPARTMENT_LABEL[r.departmentId] },
     { key: "shift", header: "Shift", cell: (r) => (SHIFTS[r.shift]?.label ?? "—") },
