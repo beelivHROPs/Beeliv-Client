@@ -10,7 +10,7 @@ import { useLivePayroll } from "./useLivePayroll";
 const NOTE = "rounded-xl bg-(--ap-tint-soft) px-4 py-6 text-center text-[14px] text-(--ap-muted)";
 
 /**
- * One staff member's pay across the periods Beeliv has sent (live only; payroll preview board, section 5, Client view).
+ * One staff member's pay across the periods Beeliv has sent (live data on live, sample periods in sample mode; payroll preview board, section 5, Client view).
  * Built from the same payroll_client_list read as the Payroll page, keeping the lines for this placement only.
  * Each row opens that period's full breakdown on the Payroll page.
  */

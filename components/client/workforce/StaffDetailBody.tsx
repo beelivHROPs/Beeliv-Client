@@ -253,7 +253,7 @@ export function StaffDetailBody({ id }: { id: string }) {
           </AnalyticsPanel>
 
           {/* Live: this person's pay across the periods Beeliv has sent (payroll.sql). */}
-          {live ? <StaffPayrollPanel placementId={m.id} className="min-[1101px]:col-span-2" /> : null}
+          <StaffPayrollPanel placementId={m.id} className="min-[1101px]:col-span-2" />
         </div>
       </div>
       {/* Phones: the one action lives in the sticky bar (the tab bar steps aside on this page). */}
