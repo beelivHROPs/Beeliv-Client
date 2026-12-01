@@ -50,10 +50,10 @@ export function StaffPayrollPanel({ placementId, className = "" }: { placementId
               <li key={r.key} className="border-t border-(--ap-line-2) first:border-t-0">
                 <Link
                   href={`/client/payroll?period=${encodeURIComponent(r.p.id)}`}
-                  className="grid grid-cols-[minmax(0,1fr)_64px_auto_auto] items-center gap-x-3 py-2.5 text-[14px] hover:bg-(--ap-tint-soft) max-[520px]:grid-cols-[minmax(0,1fr)_auto_auto]"
+                  className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-3 py-2.5 text-[14px] hover:bg-(--ap-tint-soft) max-[520px]:grid-cols-[minmax(0,1fr)_auto_auto]"
                 >
                   <b className="truncate font-semibold text-(--ap-ink)">{r.p.label}</b>
-                  <span className="text-(--ap-muted) max-[520px]:hidden">{r.days === null ? "—" : r.days === 1 ? "1 day" : `${r.days} days`}</span>
+                  <span className="text-(--ap-muted) max-[520px]:hidden">{r.days === null ? "—" : r.days === 1 ? "1 day worked" : `${r.days} days worked`}</span>
                   <b className="text-right text-(--ap-ink) tabular-nums">{naira(r.amount)}</b>
                   <span className="justify-self-end">
                     <PayrollChip p={r.p} />

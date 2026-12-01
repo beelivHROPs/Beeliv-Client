@@ -66,7 +66,7 @@ function seed(): PayrollPeriod[] {
       .filter((x) => x.outletId === outletId)
       .map((x) => {
         const h = hash(`${x.id}|${m.start}`);
-        return { placementId: x.id, name: x.name, role: x.role, days: 22 + (h % 5), amount: (BASE_PAY[x.role] ?? 180_000) + (h % 3) * 5_000 };
+        return { placementId: x.id, name: x.name, role: x.role, days: m.end > todayISO() ? null : 22 + (h % 5), amount: (BASE_PAY[x.role] ?? 180_000) + (h % 3) * 5_000 };
       });
     const staffPay = lines.reduce((s, l) => s + l.amount, 0);
     const fee = Math.round((staffPay * 0.1) / 5_000) * 5_000;

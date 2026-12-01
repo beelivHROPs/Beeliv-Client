@@ -142,7 +142,7 @@ function Lines({ p }: { p: PayrollPeriod }) {
       <thead>
         <tr className="border-b border-(--ap-line)">
           <th scope="col" className={th}>Staff</th>
-          <th scope="col" className={`${th} w-[80px] text-right max-[520px]:hidden`}>Days</th>
+          <th scope="col" className={`${th} w-[80px] text-right max-[520px]:hidden`}>Days worked</th>
           <th scope="col" className={`${th} w-[140px] text-right`}>Amount</th>
         </tr>
       </thead>
@@ -161,7 +161,7 @@ function Lines({ p }: { p: PayrollPeriod }) {
                 <b className="block truncate text-[14.5px] font-semibold">{l.name}</b>
                 <span className="block truncate text-[13px] font-normal text-(--ap-muted)">
                   {l.role}
-                  <span className="min-[521px]:hidden">{l.days !== null ? ` · ${l.days} days` : ""}</span>
+                  <span className="min-[521px]:hidden">{l.days !== null ? ` · ${l.days} ${l.days === 1 ? "day" : "days"} worked` : ""}</span>
                 </span>
               </span>
             </>
