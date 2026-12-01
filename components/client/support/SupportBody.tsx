@@ -16,6 +16,7 @@ import { dayMonth, plural, timeAgo, toISODate } from "@/lib/client/format";
 import { liveSupportMessages, sendLiveSupportMessage, type SupportMessage, type SupportStatus } from "@/lib/client/support-live";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { AnalyticsPanel, ChartEmptyState, ChartErrorState, ChartSkeleton } from "../charts";
+import { ConversationThread } from "./ConversationThread";
 import { ClientAvatar } from "../ClientAvatar";
 import { useClientLive } from "../ClientLiveBoot";
 import { StatusChip, type ChipTone } from "../StatusChip";
@@ -278,24 +279,8 @@ function MessageItem({ m, open, onToggle }: { m: SupportMessage; open: boolean; 
         {open ? (
           <motion.div id={id} key="m" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 38 }} style={{ overflow: "hidden" }}>
             <div className="flex flex-col gap-3 pb-4 max-[767px]:px-3.5">
-              <div>
-                <h3 className="text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase">Your message{m.outletName ? ` · ${m.outletName}` : ""}</h3>
-                <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-wrap wrap-anywhere text-(--ap-ink-2)">{m.message}</p>
-              </div>
-              {m.replies.length ? (
-                <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-                  {m.replies.map((r, i) => (
-                    <li key={`${r.at}:${i}`} className="rounded-xl bg-(--ap-tint-soft) px-3.5 py-3">
-                      <span className="block text-[12px] font-bold text-(--ap-violet)">
-                        {r.by} <span className="font-semibold text-(--ap-muted)">· {timeAgo(r.at)}</span>
-                      </span>
-                      <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-wrap wrap-anywhere text-(--ap-ink-2)">{r.body}</p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-[13px] text-(--ap-muted)">{m.status === "closed" ? "This message is closed." : "No reply yet. Beeliv will answer here."}</p>
-              )}
+              {m.outletName ? <p className="text-[13px] text-(--ap-muted)">About {m.outletName}</p> : null}
+              <ConversationThread id={m.id} />
             </div>
           </motion.div>
         ) : null}

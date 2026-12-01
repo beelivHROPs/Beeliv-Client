@@ -9,6 +9,8 @@ import { DEPARTMENT_LABEL } from "@/lib/client/labels";
 import { recruitmentHref } from "@/lib/client/links";
 import { useOutletState } from "@/lib/client/outlet";
 import { AnalyticsPanel } from "../charts";
+import { useClientLive } from "../ClientLiveBoot";
+import { ConversationThread } from "../support/ConversationThread";
 import { BackRow, PageError, PageSkeleton } from "../recruitment/states";
 import { REQUEST_STATUS_LABEL, REQUEST_STEPS, RequestStatusChip } from "./meta";
 
@@ -25,6 +27,7 @@ export function RequestDetailBody({ id }: { id: string }) {
   const { data, status, retry } = useWorkforceRequest(id);
   const cands = useCandidates();
   const outlet = useOutletState();
+  const live = useClientLive();
 
   if (status === "loading") return <PageSkeleton title="Workforce request" label="Loading request" blocks={[130, 220, 160]} />;
   if (status === "error") return <PageError heading="Workforce request" title="We couldn't load this request" retry={retry} />;
@@ -108,7 +111,7 @@ export function RequestDetailBody({ id }: { id: string }) {
                 <p className="mt-0.5 text-[15px] leading-snug text-(--ap-ink-2)">{r.notes}</p>
               </div>
             ) : null}
-            {r.message ? (
+            {r.message && !live ? (
               <div className="mt-4 border-t border-(--ap-line-2) pt-3">
                 <h3 className="text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase">Message from Beeliv</h3>
                 <p className="mt-0.5 text-[15px] leading-snug whitespace-pre-wrap text-(--ap-ink-2)">{r.message}</p>
@@ -116,6 +119,12 @@ export function RequestDetailBody({ id }: { id: string }) {
             ) : null}
           </AnalyticsPanel>
         </div>
+
+        {live ? (
+          <AnalyticsPanel title="Conversation with Beeliv">
+            <ConversationThread id={r.id} />
+          </AnalyticsPanel>
+        ) : null}
 
         {ready > 0 ? (
           <AnalyticsPanel title="Candidates for this request">
