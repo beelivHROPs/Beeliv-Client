@@ -13,7 +13,7 @@ import { signStaffPhotos, type StaffPhoto } from "../staff-photos";
 export type ClientWorkspace = { name: string; scopes: { clientName: string; outletName: string | null }[]; truncated: boolean };
 
 /** Verified Client actor (provider user + claims + active client access), or throws. Shared by every Client read. */
-async function verifiedClientActor(bucket = "client-portal", action: "org_read" | "org_write" = "org_read") {
+export async function verifiedClientActor(bucket = "client-portal", action: "org_read" | "org_write" = "org_read") {
   if (process.env.CLIENT_WORKSPACE_SCHEMA_READY !== "true") throw new Error("client_workspace_unavailable");
   const client = await sessionClient("client", undefined, true);
   const [{ data: identity, error: identityError }, { data: proof, error: proofError }] = await Promise.all([client.auth.getUser(), client.auth.getClaims()]);
