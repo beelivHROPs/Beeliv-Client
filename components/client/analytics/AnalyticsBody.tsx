@@ -76,8 +76,7 @@ export function AnalyticsBody() {
   const url = useUrlParams();
   const rawFamily = url.get("family");
   const live = useClientLive();
-  // Live: Recruitment has no backend yet, so it is not offered (never an invented zero).
-  const order = live ? ORDER.filter((f) => f !== "recruitment") : ORDER;
+  const order = ORDER;
   const family: Family = (order as string[]).includes(rawFamily) ? (rawFamily as Family) : "workforce";
   const spec = live && family in LIVE_SPEC ? { ...FAMILIES[family], ...LIVE_SPEC[family] } : FAMILIES[family];
 
