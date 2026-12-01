@@ -7,6 +7,7 @@ import { SHIFTS } from "@/lib/client/labels";
 import { SCHEDULES_HREF } from "@/lib/client/links";
 import type { ScheduleDay, ShiftKey } from "@/lib/client/types";
 import { AnalyticsPanel, CoverageBar, MetricSummary } from "../charts";
+import { useClientLive } from "../ClientLiveBoot";
 import { ClientEmpty } from "../states";
 import { RecordsTable, type Column } from "./RecordsTable";
 import { AnalyticsState, mergeStatus } from "./shared";
@@ -29,7 +30,9 @@ export function SchedulingAnalytics() {
     week.retry();
   };
 
+  const live = useClientLive();
   const shifts = cov.data ?? [];
+  const weekTotal = (week.data ?? []).reduce((n, d) => n + d.total, 0);
   const assigned = shifts.reduce((n, s) => n + s.assigned, 0);
   const required = shifts.reduce((n, s) => n + s.required, 0);
   const open = shifts.reduce((n, s) => n + Math.max(0, s.required - s.assigned), 0);
@@ -45,17 +48,33 @@ export function SchedulingAnalytics() {
     <AnalyticsState status={status} retry={retry} what="the scheduling report" height={320} empty={<ClientEmpty kind="schedule" inline height={260} />}>
       <MetricSummary
         ariaLabel="Scheduling summary"
-        items={[
+        items={live ? [
+          { key: "today", label: "Scheduled today", value: assigned, href: SCHEDULES_HREF },
+          { key: "shifts", label: "Shift times today", value: shifts.length },
+          { key: "week", label: "Scheduled this week", value: weekTotal },
+        ] : [
           { key: "assigned", label: "Assigned today", value: assigned, href: SCHEDULES_HREF },
           { key: "required", label: "Required today", value: required },
           { key: "open", label: "Open positions", value: open, tone: open > 0 ? "warn" : "ok" },
           { key: "covered", label: "Shifts fully covered", value: `${covered} of ${shifts.length}` },
         ]}
       />
-      <AnalyticsPanel title="Coverage today" subtitle="Staff assigned against the required headcount, by shift" href={SCHEDULES_HREF} hrefLabel="View schedule">
+      <AnalyticsPanel title={live ? "Shifts today" : "Coverage today"} subtitle={live ? "Staff scheduled, by shift" : "Staff assigned against the required headcount, by shift"} href={SCHEDULES_HREF} hrefLabel="View schedule">
         <div className="flex flex-col gap-2.5">
+          {live && shifts.length === 0 ? <p className="m-0 text-[14px] text-(--ap-muted)">No shifts are published for today.</p> : null}
           {shifts.map((s) => {
             const Icon = ICON[s.shift];
+            if (live)
+              return (
+                <div key={s.shift} className="flex items-center gap-3 rounded-xl bg-(--ap-tint-soft) px-4 py-3">
+                  <Icon className="size-5 text-(--ap-violet)" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <b className="block text-[15px] text-(--ap-ink)">{s.label} shift</b>
+                    <span className="text-[13px] text-(--ap-muted)">{formatClockRange(s.start, s.end).replace(/ - /g, " – ")}</span>
+                  </span>
+                  <b className="text-[15px] text-(--ap-ink) tabular-nums">{s.assigned} staff</b>
+                </div>
+              );
             return <CoverageBar key={s.shift} label={`${s.label} shift`} detail={formatClockRange(s.start, s.end).replace(/ - /g, " – ")} assigned={s.assigned} required={s.required} icon={<Icon className="size-5" aria-hidden="true" />} href={SCHEDULES_HREF} />;
           })}
         </div>

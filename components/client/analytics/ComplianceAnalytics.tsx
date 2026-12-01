@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientLive } from "../ClientLiveBoot";
 import { useMemo, useState } from "react";
 import { useIsPhone } from "@/components/applicant/motion";
 import { dayMonth } from "@/lib/client/format";
@@ -50,7 +51,10 @@ export function ComplianceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
   const complete = count("complete");
   const pct = base.length ? Math.floor((complete / base.length) * 100) : 0;
   const attention = base.length - complete;
-  const legend: LegendItem[] = ORDER.map((s) => ({ key: s, label: COMPLIANCE_STATE[s].label, value: count(s), color: COMPLIANCE_STATE[s].color, href: complianceHref({ status: s === "complete" ? undefined : s }) }));
+  // Live: expiry dates are not served, so "expiring soon" is left out (never an invented zero).
+  const live = useClientLive();
+  const shownStates = live ? ORDER.filter((x) => x !== "expiring") : ORDER;
+  const legend: LegendItem[] = shownStates.map((s) => ({ key: s, label: COMPLIANCE_STATE[s].label, value: count(s), color: COMPLIANCE_STATE[s].color, href: complianceHref({ status: s === "complete" ? undefined : s }) }));
 
   const rows = useMemo(() => {
     const list = f.status ? base.filter((d) => d.state === f.status) : [...base];
@@ -66,7 +70,7 @@ export function ComplianceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
     { key: "doc", header: "Document", cell: (d) => d.document },
     { key: "dept", header: "Department", cell: deptOf },
     { key: "state", header: "Status", cell: (d) => <StatusChip tone={COMPLIANCE_STATE[d.state].tone}>{COMPLIANCE_STATE[d.state].label}</StatusChip> },
-    { key: "exp", header: "Expires", cell: (d) => (d.expiresOn ? dayMonth(d.expiresOn) : "-") },
+    ...(live ? [] : [{ key: "exp", header: "Expires", cell: (d: ComplianceItem) => (d.expiresOn ? dayMonth(d.expiresOn) : "-") }]),
   ];
 
   return (
@@ -80,7 +84,7 @@ export function ComplianceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
             items={[
               { key: "pct", label: "Compliant", value: `${pct}%`, sub: `${complete} of ${base.length} documents`, tone: "plum" },
               { key: "out", label: "Outstanding", value: count("outstanding"), tone: count("outstanding") ? "bad" : undefined, href: complianceHref({ status: "outstanding" }) },
-              { key: "exp", label: "Expiring soon", value: count("expiring"), tone: count("expiring") ? "warn" : undefined, href: complianceHref({ status: "expiring" }) },
+              ...(live ? [] : [{ key: "exp", label: "Expiring soon", value: count("expiring"), tone: count("expiring") ? "warn" : undefined, href: complianceHref({ status: "expiring" }) } as const]),
               { key: "upd", label: "Update required", value: count("update-required"), tone: count("update-required") ? "info" : undefined, href: complianceHref({ status: "update-required" }) },
             ]}
           />

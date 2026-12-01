@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientLive } from "../ClientLiveBoot";
 import { useMemo } from "react";
 import { dayMonth, monthYear, periodLabel } from "@/lib/client/format";
 import { usePayrollVisibility } from "@/lib/client/hooks";
@@ -18,6 +19,7 @@ import { NoMatch, AnalyticsState, type AnalyticsFilters } from "./shared";
  * the family shows the restricted state.
  */
 export function PayrollAnalytics({ f, clear }: { f: AnalyticsFilters; clear: () => void }) {
+  const live = useClientLive();
   const { data, status, retry } = usePayrollVisibility();
   const rows = useMemo(() => {
     const all = [...(data?.upcoming ?? []), ...(data?.history ?? [])];
@@ -30,9 +32,9 @@ export function PayrollAnalytics({ f, clear }: { f: AnalyticsFilters; clear: () 
     { key: "label", header: "Period", primary: true, cell: (p) => p.label },
     { key: "outlet", header: "Outlet", cell: (p) => p.outletName },
     { key: "range", header: "Pay period", cell: (p) => periodLabel(p.periodStart, p.periodEnd) },
-    { key: "date", header: "Scheduled", cell: (p) => dayMonth(p.scheduledDate) },
+    { key: "date", header: live ? "Due" : "Scheduled", cell: (p) => dayMonth(p.scheduledDate) },
     { key: "staff", header: "Workforce", align: "right", cell: (p) => p.workforceIncluded },
-    { key: "status", header: "Status", cell: (p) => <StatusChip tone={p.status === "upcoming" ? "ok" : "mute"}>{p.status === "upcoming" ? "Upcoming" : "Completed"}</StatusChip> },
+    { key: "status", header: "Status", cell: (p) => <StatusChip tone={live ? (p.status === "upcoming" ? "warn" : "ok") : p.status === "upcoming" ? "ok" : "mute"}>{live ? (p.status === "upcoming" ? "Not paid yet" : "Paid") : p.status === "upcoming" ? "Upcoming" : "Completed"}</StatusChip> },
   ];
 
   return (
@@ -44,15 +46,15 @@ export function PayrollAnalytics({ f, clear }: { f: AnalyticsFilters; clear: () 
           <MetricSummary
             ariaLabel="Payroll schedule summary"
             items={[
-              { key: "next", label: "Next scheduled", value: next ? dayMonth(next.scheduledDate) : "-", sub: next ? monthYear(next.periodStart) : "Nothing scheduled", tone: "plum" },
-              { key: "up", label: "Upcoming periods", value: upcoming.length },
-              { key: "done", label: "Completed periods", value: rows.length - upcoming.length },
+              { key: "next", label: live ? "Next due" : "Next scheduled", value: next ? dayMonth(next.scheduledDate) : "-", sub: next ? monthYear(next.periodStart) : "Nothing scheduled", tone: "plum" },
+              { key: "up", label: live ? "Not paid yet" : "Upcoming periods", value: upcoming.length },
+              { key: "done", label: live ? "Paid" : "Completed periods", value: rows.length - upcoming.length },
               { key: "wf", label: "Workforce in next", value: next ? next.workforceIncluded : "-", sub: next?.outletName },
             ]}
           />
           <AnalyticsPanel title="Payroll schedule and history" subtitle="Pay periods, most recent first" href="/client/payroll" hrefLabel="Open Payroll">
-            <RecordsTable rows={rows} columns={columns} rowKey={(p) => p.id} rowHref={() => "/client/payroll"} hrefLabel="View in Payroll" caption="Payroll schedule" />
-            <p className="mt-3 text-[12px] text-(--ap-muted)">Schedule visibility only. Payment amounts and salary figures aren&apos;t shown until Beeliv confirms them.</p>
+            <RecordsTable rows={rows} columns={columns} rowKey={(p) => p.id} rowHref={(p) => (live ? `/client/payroll?period=${p.id}` : "/client/payroll")} hrefLabel="View in Payroll" caption="Payroll schedule" />
+            <p className="mt-3 text-[12px] text-(--ap-muted)">{live ? "Amounts and invoices are on the Payroll page." : "Schedule visibility only. Payment amounts and salary figures aren't shown until Beeliv confirms them."}</p>
           </AnalyticsPanel>
         </>
       )}
