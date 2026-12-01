@@ -10,7 +10,8 @@
  * Real since day2-warnings-requests.sql (../requests-live.ts): Workforce Requests (list, detail, new request); and Compliance
  * (document STATUS of ordinary slots only, staff_doc_completion client audience).
  * Real since payroll.sql (../payroll-live.ts): Payroll (pay periods Beeliv has sent, with amounts).
- * Everything without a backend yet (candidates, notifications)
+ * Real since client-recruitment.sql (../candidates-live.ts): Recruitment / Candidates.
+ * Everything without a backend yet (notifications)
  * is EMPTY: the approved screens show their empty states or Coming soon (components/client/ClientLiveGate.tsx).
  * Nothing is invented. The Beeliv contact is the real support address (hello@beeliv.co, the Supabase/Resend sender).
  */
@@ -31,6 +32,7 @@ import { errorFromReply, isKnownErrorCode, networkError, replyCode } from "../..
 import {
   complianceSummary, createLiveRequest, department, DEPT_LABEL, liveCompliance, liveRequests, markLiveRequestSeen, scopedRequests,
 } from "../requests-live";
+import { liveCandidate, liveCandidates, liveRecruitment, sendCandidateFeedback } from "../candidates-live";
 import { livePayroll, payrollInScope } from "../payroll-live";
 
 type PortalOutlet = { outletId: string; outletName: string; clientId: string; clientName: string; city: string };
@@ -148,7 +150,7 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
     const first = startOfWeek(weekOf);
     return week(weekOf, scoped(await liveShifts(first, addDays(first, 6)), scope));
   },
-  getRecruitmentSummary: async () => ({ awaitingFeedback: 0, openPositions: 0, positions: [] }),
+  getRecruitmentSummary: (scope) => liveRecruitment(scope),
   // Document STATUS of ordinary slots for the placed staff (GET /api/client/compliance). Same items as the list, so the numbers agree.
   getComplianceSummary: async (scope) => complianceSummary(inScope(await liveCompliance(), scope)),
   // Pay periods Beeliv has sent (GET /api/client/payroll/list, payroll.sql): not yet paid = upcoming, paid = history.
@@ -169,7 +171,7 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
     const [items, lookup] = await Promise.all([liveShifts(range.from, range.to), memberLookup()]);
     return toRecords(scoped(items, scope), lookup);
   },
-  getCandidates: async () => [],
+  getCandidates: (scope) => liveCandidates(scope),
   // Staff requests (GET /api/client/requests, day2-warnings-requests.sql part B).
   getWorkforceRequests: async (scope) => scopedRequests((await liveRequests()).items, scope),
   getDocuments: async (scope) => inScope(await liveCompliance(), scope),
@@ -204,9 +206,10 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
     const [items, lookup] = await Promise.all([liveShifts(range.from, range.to), memberLookup()]);
     return { canEdit: false, shifts: scheduleEntries(scoped(items, scope), lookup) };
   },
-  getCandidate: async () => null,
-  submitCandidateFeedback: async () => {
-    throw new Error(NOT_CONNECTED);
+  getCandidate: (scope, id) => liveCandidate(scope, id),
+  submitCandidateFeedback: async (_scope, id, input) => {
+    await sendCandidateFeedback(id, input);
+    listeners.forEach((l) => l("reset"));
   },
   async getWorkforceRequest(scope, id) {
     const r = scopedRequests((await liveRequests()).items, scope).find((x) => x.id === id) ?? null;

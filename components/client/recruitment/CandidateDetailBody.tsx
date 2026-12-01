@@ -98,7 +98,7 @@ export function CandidateDetailBody({ id }: { id: string }) {
               <p className="text-[15px] leading-[1.6] text-(--ap-ink-2)">{data.interviewSummary}</p>
             </AnalyticsPanel>
 
-            <AnalyticsPanel title="Approved documents" subtitle="Beeliv has reviewed these and approved sharing them with you">
+            {data.documents.length === 0 ? null : <AnalyticsPanel title="Approved documents" subtitle="Beeliv has reviewed these and approved sharing them with you">
               <ul className="m-0 flex list-none flex-col gap-2 p-0 max-[767px]:gap-0">
                 {data.documents.map((d) => (
                   <li key={d} className="flex items-center gap-3 rounded-xl border border-(--ap-line-2) bg-(--ap-tint-soft) px-3.5 py-2.5 max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:border-t max-[767px]:bg-transparent max-[767px]:px-0 max-[767px]:first:border-t-0">
@@ -112,7 +112,7 @@ export function CandidateDetailBody({ id }: { id: string }) {
                 ))}
               </ul>
               <p className="mt-3 border-t border-(--ap-line-2) pt-2.5 text-[12px] text-(--ap-muted)">Identity, banking and medical documents are held securely by Beeliv.</p>
-            </AnalyticsPanel>
+            </AnalyticsPanel>}
           </div>
 
           <div id="feedback" className="scroll-mt-20 contents">

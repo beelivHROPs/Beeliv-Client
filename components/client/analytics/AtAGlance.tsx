@@ -45,7 +45,7 @@ export function AtAGlance({ family, onPick }: { family: AnalyticsFamily; onPick:
     { key: "compliance", label: "Compliance", ...cell(compliance, () => (live && !compliance.data?.total ? { value: "-", sub: "No documents yet" } : { value: `${compliance.data?.percentComplete ?? 0}%`, sub: "Documents complete", tone: "text-(--ap-ok)" })) },
     { key: "payroll", label: "Payroll", ...cell(payroll, () => ({ value: payroll.data?.upcoming.length ?? 0, sub: live ? "Pay periods not paid yet" : "Upcoming pay periods" })) },
   ];
-  const items = live ? all.filter((g) => g.key !== "recruitment") : all;
+  const items = all;
 
   return (
     <section aria-label="At a glance" className="flex flex-col gap-2.5">
