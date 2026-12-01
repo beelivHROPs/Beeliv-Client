@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientLive } from "../ClientLiveBoot";
 import { useMemo, useState } from "react";
 import { useIsPhone } from "@/components/applicant/motion";
 import { dayMonth, formatClock, formatPercent, fullDay, share, weekday } from "@/lib/client/format";
@@ -45,11 +46,14 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
     }
     return [...m.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
   }, [base]);
-  const rate = (d: Day) => (d.scheduled ? Math.round((d.present / d.scheduled) * 1000) / 10 : 0);
+  const live = useClientLive();
+  // Live: the same rule as the Overview (shifts-live.ts): late still attended, approved leave is not counted either way.
+  const pct1 = (n: number, of: number) => (of ? Math.round((n / of) * 1000) / 10 : 0);
+  const rate = (d: Day) => (live ? pct1(d.present + d.late, d.present + d.late + d.absent) : pct1(d.present, d.scheduled));
 
   const totals = ORDER.reduce<Record<AttendanceStatus, number>>((t, s) => ({ ...t, [s]: base.filter((r) => r.status === s).length }), { present: 0, late: 0, absent: 0, "on-leave": 0 });
   const scheduled = base.length;
-  const overall = scheduled ? Math.round((totals.present / scheduled) * 1000) / 10 : 0;
+  const overall = live ? pct1(totals.present + totals.late, totals.present + totals.late + totals.absent) : pct1(totals.present, scheduled);
 
   const points = useMemo<TrendPoint[]>(
     () =>
@@ -67,7 +71,8 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
         ],
         footer: { label: "Attendance rate", value: formatPercent(rate(d)) },
       })),
-    [days],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rate` only depends on `live`
+    [days, live],
   );
 
   const legend: LegendItem[] = ORDER.map((s) => ({ key: s, label: STATUS_LABEL[s], value: totals[s], percent: formatPercent(share(totals[s], scheduled)), color: STATUS_COLOR[s], href: attendanceHref({ status: s }) }));
@@ -101,7 +106,7 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
             ]}
           />
           <div className="grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1101px]:gap-5">
-            <AnalyticsPanel title="Attendance rate by day" subtitle="Share of scheduled staff who were present" href={attendanceHref()} hrefLabel="View records">
+            <AnalyticsPanel title="Attendance rate by day" subtitle={live ? "Share of staff due who came, on time or late" : "Share of scheduled staff who were present"} href={attendanceHref()} hrefLabel="View records">
               <TrendChart
                 points={points}
                 height={phone ? 190 : 240}
@@ -114,7 +119,7 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
                   size={phone ? 150 : 168}
                   segments={legend.map((i) => ({ key: i.key, label: i.label, value: Number(i.value), color: i.color, href: i.href }))}
                   centerValue={formatPercent(overall)}
-                  centerLabel="Present"
+                  centerLabel={live ? "Attended" : "Present"}
                   ariaLabel={`Attendance over the range: ${totals.present} present, ${totals.late} late, ${totals.absent} absent, ${totals["on-leave"]} on leave, of ${scheduled} scheduled staff-days.`}
                   activeKey={hover}
                   onActiveChange={setHover}

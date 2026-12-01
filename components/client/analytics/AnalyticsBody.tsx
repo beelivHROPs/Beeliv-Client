@@ -9,6 +9,7 @@ import { useUrlParams } from "@/lib/client/url-state";
 import { ALL_SCOPE, setOutletScope, useOutletState } from "@/lib/client/outlet";
 import { useWorkspacePrefs } from "@/lib/client/preferences";
 import { AnalyticsFilterBar, resolveRange, type FilterField, type RangeValue } from "../charts";
+import { useClientLive } from "../ClientLiveBoot";
 import { AtAGlance } from "./AtAGlance";
 import { AttendanceAnalytics } from "./AttendanceAnalytics";
 import { ComplianceAnalytics } from "./ComplianceAnalytics";
@@ -56,6 +57,12 @@ const FAMILIES: Record<Family, Spec> = {
   },
   payroll: { label: "Payroll visibility", status: [ALL("All statuses"), { value: "upcoming", label: "Upcoming" }, { value: "completed", label: "Completed" }], note: "Schedule visibility only. Department, role and date filters don't apply, and no amounts are shown." },
 };
+/** Live wording where the sample's would not be true: amounts are on the Payroll page, and required headcount is not recorded. */
+const LIVE_SPEC: Partial<Record<Family, Partial<Spec>>> = {
+  scheduling: { note: "Published shifts. Scheduling follows the outlet only." },
+  payroll: { status: [ALL("All statuses"), { value: "upcoming", label: "Not paid yet" }, { value: "completed", label: "Paid" }], note: "Pay periods Beeliv has sent you. Amounts are on the Payroll page." },
+  compliance: { status: [ALL("All statuses"), { value: "complete", label: "Complete" }, { value: "outstanding", label: "Outstanding" }, { value: "update-required", label: "Update required" }] },
+};
 const ORDER: Family[] = ["workforce", "attendance", "scheduling", "recruitment", "compliance", "payroll"];
 
 /**
@@ -68,8 +75,11 @@ const ORDER: Family[] = ["workforce", "attendance", "scheduling", "recruitment",
 export function AnalyticsBody() {
   const url = useUrlParams();
   const rawFamily = url.get("family");
-  const family: Family = (ORDER as string[]).includes(rawFamily) ? (rawFamily as Family) : "workforce";
-  const spec = FAMILIES[family];
+  const live = useClientLive();
+  // Live: Recruitment has no backend yet, so it is not offered (never an invented zero).
+  const order = live ? ORDER.filter((f) => f !== "recruitment") : ORDER;
+  const family: Family = (order as string[]).includes(rawFamily) ? (rawFamily as Family) : "workforce";
+  const spec = live && family in LIVE_SPEC ? { ...FAMILIES[family], ...LIVE_SPEC[family] } : FAMILIES[family];
 
   // Values from the URL are only honoured where they are valid for this family.
   const rawDepartment = url.get("department");
@@ -134,7 +144,7 @@ export function AnalyticsBody() {
         <p className="mt-2 text-[14.5px] text-(--ap-muted)">Charts and trends for your outlets.</p>
       </header>
       <div className="max-[767px]:hidden">
-        <PageHeading title="Analytics" subtitle="Charts and trends for your outlets." right={<ExportButtons report={spec.label} />} />
+        <PageHeading title="Analytics" subtitle="Charts and trends for your outlets." right={live ? undefined : <ExportButtons report={spec.label} />} />
       </div>
 
       <AtAGlance family={family} onPick={switchFamily} />

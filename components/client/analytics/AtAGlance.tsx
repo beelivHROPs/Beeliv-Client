@@ -7,6 +7,7 @@ import type { AnalyticsFamily } from "@/lib/client/links";
 import type { Loadable } from "@/lib/client/types";
 import { Briefcase, CalendarCheck, Clock3, FileText, ShieldCheck, UsersRound } from "@/components/applicant/icons";
 import { HeroCard, IconDisc } from "@/components/shared/premium";
+import { useClientLive } from "../ClientLiveBoot";
 import { Chip, ChipRow } from "../phone";
 
 type Glance = { key: AnalyticsFamily; label: string; value: ReactNode; sub: string; tone?: string };
@@ -32,15 +33,19 @@ export function AtAGlance({ family, onPick }: { family: AnalyticsFamily; onPick:
   const compliance = useComplianceSummary();
   const payroll = usePayrollVisibility();
 
+  const live = useClientLive();
+  const due = attendance.data ? attendance.data.present + attendance.data.late + attendance.data.absent : 0;
+  const rostered = (coverage.data ?? []).reduce((n, s) => n + s.assigned, 0);
   const open = (coverage.data ?? []).reduce((n, s) => n + Math.max(0, s.required - s.assigned), 0);
-  const items: Glance[] = [
+  const all: Glance[] = [
     { key: "workforce", label: "Workforce", ...cell(workforce, () => ({ value: workforce.data?.length ?? 0, sub: "Staff assigned" })) },
-    { key: "attendance", label: "Attendance", ...cell(attendance, () => ({ value: attendance.data ? formatPercent(attendance.data.attendanceRate) : "-", sub: "Present today" })) },
-    { key: "scheduling", label: "Scheduling", ...cell(coverage, () => ({ value: open, sub: open === 1 ? "Open position today" : "Open positions today", tone: open > 0 ? "text-(--ap-warn)" : "text-(--ap-ok)" })) },
+    { key: "attendance", label: "Attendance", ...cell(attendance, () => (live && due === 0 ? { value: "-", sub: "No shift due yet today" } : { value: attendance.data ? formatPercent(attendance.data.attendanceRate) : "-", sub: "Present today" })) },
+    { key: "scheduling", label: "Scheduling", ...cell(coverage, () => (live ? { value: rostered, sub: "Scheduled today" } : { value: open, sub: open === 1 ? "Open position today" : "Open positions today", tone: open > 0 ? "text-(--ap-warn)" : "text-(--ap-ok)" })) },
     { key: "recruitment", label: "Recruitment", ...cell(recruitment, () => ({ value: recruitment.data?.awaitingFeedback ?? 0, sub: "Awaiting your feedback" })) },
-    { key: "compliance", label: "Compliance", ...cell(compliance, () => ({ value: `${compliance.data?.percentComplete ?? 0}%`, sub: "Documents complete", tone: "text-(--ap-ok)" })) },
-    { key: "payroll", label: "Payroll", ...cell(payroll, () => ({ value: payroll.data?.upcoming.length ?? 0, sub: "Upcoming pay periods" })) },
+    { key: "compliance", label: "Compliance", ...cell(compliance, () => (live && !compliance.data?.total ? { value: "-", sub: "No documents yet" } : { value: `${compliance.data?.percentComplete ?? 0}%`, sub: "Documents complete", tone: "text-(--ap-ok)" })) },
+    { key: "payroll", label: "Payroll", ...cell(payroll, () => ({ value: payroll.data?.upcoming.length ?? 0, sub: live ? "Pay periods not paid yet" : "Upcoming pay periods" })) },
   ];
+  const items = live ? all.filter((g) => g.key !== "recruitment") : all;
 
   return (
     <section aria-label="At a glance" className="flex flex-col gap-2.5">
@@ -55,7 +60,7 @@ export function AtAGlance({ family, onPick }: { family: AnalyticsFamily; onPick:
       {(() => {
         const cur = items.find((g) => g.key === family) ?? items[0];
         const ICON: Record<AnalyticsFamily, typeof Clock3> = { workforce: UsersRound, attendance: Clock3, scheduling: CalendarCheck, recruitment: Briefcase, compliance: ShieldCheck, payroll: FileText };
-        const others = (["attendance", "compliance", "recruitment", "scheduling", "workforce", "payroll"] as AnalyticsFamily[]).filter((k) => k !== family).slice(0, 3);
+        const others = (["attendance", "compliance", "recruitment", "scheduling", "workforce", "payroll"] as AnalyticsFamily[]).filter((k) => k !== family && items.some((g) => g.key === k)).slice(0, 3);
         return (
           <div className="flex flex-col gap-3 min-[768px]:hidden">
             <HeroCard eyebrow={cur.label} ariaLabel={`${cur.label} key figure`}>
@@ -79,7 +84,7 @@ export function AtAGlance({ family, onPick }: { family: AnalyticsFamily; onPick:
           </div>
         );
       })()}
-      <div className="grid grid-cols-2 gap-2 max-[767px]:hidden min-[768px]:grid-cols-3 min-[1241px]:grid-cols-6">
+      <div className={`grid grid-cols-2 gap-2 max-[767px]:hidden min-[768px]:grid-cols-3 ${live ? "min-[1241px]:grid-cols-5" : "min-[1241px]:grid-cols-6"}`}>
         {items.map((g) => {
           const on = g.key === family;
           return (
