@@ -17,6 +17,7 @@
  */
 import type { ClientAnalyticsAdapter, AdapterEvent } from "../adapter";
 import type {
+  ActivityItem,
   ClientOverview,
   ClientSession,
   DepartmentCount,
@@ -37,7 +38,7 @@ import { livePayroll, payrollInScope } from "../payroll-live";
 
 type PortalOutlet = { outletId: string; outletName: string; clientId: string; clientName: string; city: string };
 type PortalMember = { placementId: string; clientId: string; clientName: string; outletId: string; outletName: string; name: string; role: string; department: string; startDate: string; status: string };
-type Portal = { fullName: string; email: string; outlets: PortalOutlet[]; workforce: PortalMember[]; workforceAvailable: boolean; profile: { phone: string; jobTitle: string; notifications: Record<string, boolean> } | null };
+type Portal = { fullName: string; email: string; outlets: PortalOutlet[]; workforce: PortalMember[]; workforceAvailable: boolean; profile: { phone: string; jobTitle: string; notifications: Record<string, boolean> } | null; team?: { clientId: string; name: string; role: string }[] };
 
 let cached: Promise<Portal> | null = null;
 function portal(): Promise<Portal> {
@@ -61,6 +62,13 @@ function portal(): Promise<Portal> {
 const NOT_CONNECTED = "This is coming soon. In the meantime, email Beeliv at hello@beeliv.co.";
 const MANY = "Your businesses";
 const TEAM = { name: "Beeliv team", role: "Your Beeliv contact", phone: null, email: "hello@beeliv.co" };
+/** The HR officer in charge of this client (client-team.sql), else the general Beeliv team. Name and role only. */
+function teamFor(p: Portal, clientId?: string | null) {
+  // Several clients and "All outlets": only one name when it is the same HR for all of them.
+  const t = clientId ? (p.team ?? []).find((x) => x.clientId === clientId) : new Set((p.team ?? []).map((x) => x.name)).size === 1 ? (p.team ?? [])[0] : undefined;
+  return t ? { ...TEAM, name: t.name, role: t.role } : TEAM;
+}
+const oneClient = (p: Portal) => (new Set(p.outlets.map((o) => o.clientId)).size === 1 ? p.outlets[0]?.clientId ?? null : null);
 
 
 function inScope<T extends { outletId: string }>(rows: T[], scope: OutletScope): T[] {
@@ -93,7 +101,7 @@ async function session(): Promise<ClientSession> {
     clientName: clients.length === 1 ? clients[0] : clients.length ? MANY : "",
     outlets: p.outlets.map((o) => ({ id: o.outletId, name: o.outletName, location: o.city, imageUrl: null })),
     defaultScope: "all",
-    team: TEAM,
+    team: teamFor(p, oneClient(p)),
   };
 }
 
@@ -135,7 +143,7 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
       // Members with a recorded check-in today (present or late), as decided by the database.
       checkedIn: mine.filter((x) => x.date === day && (x.status === "present" || x.status === "late")).length,
       attention: [],
-      team: TEAM,
+      team: teamFor(p, (scope === "all" ? null : p.outlets.find((o) => o.outletId === scope)?.clientId) ?? oneClient(p)),
     };
   },
   getAttendanceSummary: async (scope, date) => summary(date, scoped(await liveShifts(date, date), scope)),
@@ -161,7 +169,20 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
     }));
     return { upcoming: entries.filter((e) => e.status === "upcoming"), history: entries.filter((e) => e.status === "completed") };
   },
-  getRecentActivity: async () => [],
+  // Recent activity = this user's own real notifications (candidate shared, request replies, payroll, documents): only
+  // things that happened, linked to where they happened. Account / sign-in notices are left out.
+  async getRecentActivity(): Promise<ActivityItem[]> {
+    const res = await fetch("/api/client/notifications", { credentials: "same-origin", cache: "no-store" });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; items?: unknown } | null;
+    if (!res.ok || j?.ok !== true || !Array.isArray(j.items)) throw new Error("unavailable");
+    type N = { id?: unknown; kind?: unknown; title?: unknown; body?: unknown; link?: unknown; createdAt?: unknown };
+    const kindOf = (k: string): ActivityItem["kind"] => (k.startsWith("candidate.") ? "candidates" : k.startsWith("request.") || k.startsWith("support.") ? "request" : k.startsWith("document.") || k.startsWith("compliance.") ? "compliance" : "schedule");
+    return (j.items as N[]).flatMap((n) => {
+      const kind = typeof n.kind === "string" ? n.kind : "", link = typeof n.link === "string" ? n.link : "";
+      if (!link.startsWith("/client") || kind.startsWith("account") || typeof n.id !== "string" || typeof n.createdAt !== "string") return [];
+      return [{ id: n.id, title: String(n.title ?? ""), detail: String(n.body ?? ""), at: n.createdAt, href: link, kind: kindOf(kind) }];
+    }).slice(0, 6);
+  },
   getNotifications: async () => [],
   markNotificationRead: async () => undefined,
   markAllNotificationsRead: async () => undefined,
