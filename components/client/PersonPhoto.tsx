@@ -24,7 +24,7 @@ export function PersonPhoto({
   photoUrl?: string | null;
   /** The user's own placement id for this staff member (live only): their verified Passport photograph is looked up by it. */
   placementId?: string | null;
-  /** false for people who are not placed staff (candidates): never looked up. */
+  /** false for candidates: looked up only by their candidate id (placementId), never by name. */
   staff?: boolean;
   size?: number;
   className?: string;
@@ -32,8 +32,9 @@ export function PersonPhoto({
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // Live only (lib/client/staff-photos.ts). Without a placement id the name is matched only when it is unique on the user's staff list.
-  const photoFor = useClientStaffPhotos(staff && !given);
-  const found = given || photoFor({ placementId, name });
+  // Candidates (staff=false) are found only by their own candidate id, never by name.
+  const photoFor = useClientStaffPhotos((staff || !!placementId) && !given);
+  const found = given || photoFor({ placementId, name: staff ? name : undefined });
   const photoUrl = found && found !== failed ? found : null;
   const stop = (e: MouseEvent | KeyboardEvent) => {
     e.stopPropagation();
