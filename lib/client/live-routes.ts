@@ -8,8 +8,8 @@
  * Pure module: safe in server and client code and in node tests.
  */
 export const LIVE_SOON: readonly { prefix: string; title: string }[] = [
-  { prefix: "/client/analytics/compare", title: "Analytics" },
-  { prefix: "/client/reports", title: "Reports" },
+  { prefix: "/client/analytics/compare", title: "Analytics" }, // a temporary chart-style comparison page, not a feature
+  // /client/reports simply redirects to the live Analytics page (app/client/(business)/reports/page.tsx).
 ];
 
 /** The Coming-soon entry for this path or href (query and hash ignored), or undefined when the screen has real data. */
