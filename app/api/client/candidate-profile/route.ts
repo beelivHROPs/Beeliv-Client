@@ -1,7 +1,7 @@
 import { readJson } from "@/lib/server/public-enquiries/handler";
 import { AuthFailure, enforceOrigin } from "@/lib/server/auth/service";
 import { RateFailure } from "@/lib/server/auth/rate";
-import { clientCandidateProfile } from "@/lib/server/applicant-profile-view";
+import { clientCandidateProfile } from "@/lib/server/candidate-profile-view";
 
 export const runtime = "nodejs";
 const HEADERS = { "Cache-Control": "private, no-store" };
