@@ -13,6 +13,8 @@ import { useOutletScope, useOutletState } from "@/lib/client/outlet";
 import * as service from "@/lib/client/service";
 import type { CandidateDetail, CandidateFeedback } from "@/lib/client/types";
 import { PersonPhoto } from "../PersonPhoto";
+import { CandidateProfile } from "./CandidateProfile";
+import { useClientLive } from "../ClientLiveBoot";
 import { AnalyticsPanel } from "../charts";
 import { FEEDBACK_LABEL, FeedbackChip } from "./meta";
 import { BackRow, PageError, PageSkeleton } from "./states";
@@ -44,6 +46,7 @@ const ACTIONS: { key: CandidateFeedback; label: string; icon: typeof Check; tone
  */
 export function CandidateDetailBody({ id }: { id: string }) {
   const { data, status, retry } = useCandidate(id);
+  const live = useClientLive();
   const outlet = useOutletState();
 
   if (status === "loading") return <PageSkeleton title="Candidate" label="Loading candidate" blocks={[150, 200, 260]} />;
@@ -93,6 +96,8 @@ export function CandidateDetailBody({ id }: { id: string }) {
                 ))}
               </ul>
             </AnalyticsPanel>
+
+            {live ? <CandidateProfile candidateId={data.id} /> : null}
 
             <AnalyticsPanel title="Interview & assessment summary" subtitle="Written by Beeliv HR">
               <p className="text-[15px] leading-[1.6] text-(--ap-ink-2)">{data.interviewSummary}</p>
