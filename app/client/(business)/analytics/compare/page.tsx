@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { sampleDataOn } from "@/lib/env/sample-data";
 import type { Metadata } from "next";
 import { ChartsCompare } from "@/components/client/compare/ChartsCompare";
 
@@ -5,5 +7,7 @@ import { ChartsCompare } from "@/components/client/compare/ChartsCompare";
 export const metadata: Metadata = { title: "Charts comparison" };
 
 export default function Page() {
+  // Live: the temporary chart-style comparison is preview-only; Analytics is the real page.
+  if (!sampleDataOn()) redirect("/client/analytics");
   return <ChartsCompare />;
 }
