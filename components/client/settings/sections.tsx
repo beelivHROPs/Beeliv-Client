@@ -153,7 +153,7 @@ export function SecuritySection({ onSignOut }: { onSignOut: () => void }) {
   const liveAuth = useAuthLive();
   const live = useClientLive();
   if (live) return <LiveSecuritySection onSignOut={onSignOut} />;
-  if (liveAuth || process.env.NODE_ENV === "production") return <AccountSecurityActions onSignOut={onSignOut} />;
+  if (liveAuth || process.env.NODE_ENV === "production") return <AccountSecurityActions app="client" onSignOut={onSignOut} />;
   return (
     <SectionCard id="s-security" title="Security">
       <p className="ap-sm mb-1">Security controls are unavailable here. Your sign-in settings have not changed.</p>
