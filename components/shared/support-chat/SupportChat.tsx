@@ -7,6 +7,7 @@
  * Presentation only: every rule (who may read, limits, topics) is enforced by the server.
  */
 import { AnimatePresence, motion } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, MessageSquareText, Plus, X } from "@/components/applicant/icons";
 import { Pick } from "@/components/applicant/apply/parts";
@@ -85,11 +86,12 @@ export function SupportChat({ adapter, raised = false, note }: { adapter: ChatAd
     };
   }, [load]);
 
-  // A notification link (?message=<id>) opens that conversation.
+  // A notification link (?message=<id>) opens that conversation, on load and after each page change.
+  const pathname = usePathname();
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("message");
     if (id && UUID.test(id)) supportChat.openThread(id.toLowerCase());
-  }, []);
+  }, [pathname]);
 
   const bottom = `max-[767px]:bottom-[calc(108px+env(safe-area-inset-bottom,0px))] ${raised ? "bottom-[76px]" : "bottom-6"}`;
   return (
@@ -357,6 +359,7 @@ function Thread({ id, adapter, reload }: { id: string; adapter: ChatAdapter; rel
   const text = s.drafts[id] ?? "";
   const end = useRef<HTMLDivElement>(null);
   const count = useRef(0);
+  const first = useRef(true);
 
   const load = useCallback(async () => {
     try {
@@ -366,15 +369,19 @@ function Thread({ id, adapter, reload }: { id: string; adapter: ChatAdapter; rel
       const theirs = t.messages.filter((m) => !m.mine);
       const last = theirs[theirs.length - 1];
       supportChat.markSeen(id, theirs.length, last ? { by: last.by, photoUrl: last.photoUrl } : null);
+      if (first.current) {
+        first.current = false;
+        void reload(); // the server may count reads itself (Talent): refresh the list's marks
+      }
     } catch {
       setFailed(true);
     }
-  }, [adapter, id]);
+  }, [adapter, id, reload]);
   useEffect(() => {
-    const first = window.setTimeout(() => void load(), 0);
+    const start = window.setTimeout(() => void load(), 0);
     const t = window.setInterval(() => document.visibilityState === "visible" && void load(), 20_000);
     return () => {
-      window.clearTimeout(first);
+      window.clearTimeout(start);
       window.clearInterval(t);
     };
   }, [load]);

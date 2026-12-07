@@ -9,9 +9,12 @@
 import { useSyncExternalStore } from "react";
 
 export type ChatStatus = "open" | "answered" | "closed";
-/** One conversation in "Your messages". serverUnread is the server's own unread count, used until the person opens it here. */
+/**
+ * One conversation in "Your messages". `replies` = Beeliv replies so far, counted against what the person opened here;
+ * null when the server keeps the unread count itself (Talent), then `serverUnread` is always used.
+ */
 export type ChatSummary = {
-  id: string; reference: string; topic: string; status: ChatStatus; updatedAt: string; replies: number; serverUnread: number;
+  id: string; reference: string; topic: string; status: ChatStatus; updatedAt: string; replies: number | null; serverUnread: number;
   preview: { mine: boolean; by: string; body: string } | null;
 };
 export type ChatMessage = { id: string; mine: boolean; by: string; body: string; at: string; photoUrl: string | null };
@@ -86,7 +89,7 @@ const INITIAL = state;
 export const useSupportChat = () => useSyncExternalStore(subscribe, () => state, () => INITIAL);
 
 /** Unread Beeliv replies in one conversation: replies since the person last opened it here, else the server's count. */
-export const unreadOf = (s: State, c: ChatSummary) => (c.id in s.seen ? Math.max(0, c.replies - s.seen[c.id]) : c.serverUnread);
+export const unreadOf = (s: State, c: ChatSummary) => (c.replies !== null && c.id in s.seen ? Math.max(0, c.replies - s.seen[c.id]) : c.serverUnread);
 export const totalUnread = (s: State) => (s.items ?? []).reduce((n, c) => n + unreadOf(s, c), 0);
 
 export const supportChat = {
