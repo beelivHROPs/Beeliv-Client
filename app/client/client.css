@@ -20,6 +20,10 @@
 html.client-app .applicant-shell {
   --ap-violet: #6f294f;
   --ap-violet-2: #8a3d68;
+  /* Info status in this app's own colour (status system 2026-12-07). */
+  --ap-info: #4b1a35;
+  --ap-info-bg: color-mix(in srgb, #6f294f 20%, #fff);
+  --ap-info-dot: #6f294f;
   /* Shared Staff-kit buttons (ActionPill purple, e.g. the error panel's Try again) use the Client plum, not Staff purple. */
   --staff-fill: #6f294f;
   --ap-plum: #1c171a; /* sidebar / bottom nav: warm plum-black */
@@ -242,14 +246,21 @@ html[data-client-theme="dark"] .applicant-shell {
   --ap-lilac: #33242d;
   --ap-line: #362a31;
   --ap-line-2: #2a2026;
-  --ap-ok: #4ade80;
-  --ap-ok-bg: #12301f;
-  --ap-warn: #fbbf24;
-  --ap-warn-bg: #35270b;
-  --ap-rose: #fb7185;
-  --ap-rose-bg: #3a1420;
-  --ap-info: #93c5fd;
-  --ap-info-bg: #162447;
+  --ap-ok: #86efac;
+  --ap-ok-bg: #0f3d24;
+  --ap-ok-dot: #22c55e;
+  --ap-warn: #fcd34d;
+  --ap-warn-bg: #3d2e05;
+  --ap-warn-dot: #f59e0b;
+  --ap-rose: #fda4af;
+  --ap-rose-bg: #4a1020;
+  --ap-rose-dot: #f43f5e;
+  --ap-info: var(--ap-violet);
+  --ap-info-bg: color-mix(in srgb, var(--ap-violet) 18%, var(--ap-bg));
+  --ap-info-dot: var(--ap-violet);
+  --ap-mute: #cfc9d9;
+  --ap-mute-bg: #2a2633;
+  --ap-mute-dot: #8a8494;
   --ap-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
   background: var(--ap-bg);
   color: var(--ap-ink);
