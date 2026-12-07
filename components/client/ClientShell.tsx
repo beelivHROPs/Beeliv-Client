@@ -15,6 +15,7 @@ import { isAppAuthPath } from "@/lib/auth/portals";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
+import { ClientSupportChat } from "./support/ClientSupportChat";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -137,6 +138,8 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
         )}
 
         {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts} session={session} outletName={scopeLabel(outlet.scope, outlet)} />}
+        {/* Support chat: corner button on every page, panel, folded bar (components/shared/support-chat). */}
+        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
       </div>
     </MotionRoot>
