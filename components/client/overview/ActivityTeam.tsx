@@ -61,7 +61,7 @@ export function ActivityCard({ className = "" }: { className?: string }) {
 export function TeamCard({ team, className = "" }: { team: BeelivTeam; className?: string }) {
   return (
     <Reveal as="section" aria-label="Your Beeliv team" className={`flex flex-wrap items-center gap-4 rounded-[18px] border border-(--ap-line) bg-(--client-champagne-soft) p-4.5 min-[768px]:p-5 ${className}`}>
-      <ClientAvatar name={team.name} size={48} />
+      <ClientAvatar name={team.name} photoUrl={team.photoUrl ?? null} size={48} />
       <div className="min-w-0 flex-1 leading-tight">
         <span className="text-[11px] font-bold tracking-[.16em] text-(--ap-muted) uppercase">Your Beeliv team</span>
         <b className="mt-1 block text-[17px] text-(--ap-ink)">{team.name}</b>

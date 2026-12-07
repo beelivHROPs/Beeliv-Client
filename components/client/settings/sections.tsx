@@ -25,7 +25,17 @@ import type { AgreementAck, BeelivTeam, ClientContactDetails, ClientSession, Not
 import type { ThemeMode } from "@/lib/shared/theme";
 import { SoundSettingsRows } from "@/components/admin/settings/SoundSettings";
 import { ClientAvatar } from "../ClientAvatar";
+import { ClientOwnAvatar } from "../ClientOwnAvatar";
+import { ProfilePhotoControl } from "@/components/shared/ProfilePhotoControl";
+import { useOwnPhoto } from "@/lib/shared/own-photo";
 import { useClientLive } from "../ClientLiveBoot";
+
+/** Change / remove the user's own profile photo (live: saved; localhost preview: this visit only). */
+function ClientPhotoControl() {
+  const live = useClientLive();
+  const own = useOwnPhoto("client", live);
+  return <ProfilePhotoControl app="client" live={live} hasPhoto={!!own} />;
+}
 import { AccessSummary, detailsErrors } from "../setup/SetupSteps";
 import { errorMessage } from "@/lib/shared/error-messages";
 
@@ -95,10 +105,11 @@ export function ProfileSection({ details, session }: { details: ClientContactDet
   return (
     <SectionCard id="s-profile" title="Account & profile">
       <div className="mb-5 flex items-center gap-3.5">
-        <ClientAvatar name={details.fullName || "Client"} photoUrl={session.user.avatarUrl} size={64} />
+        <ClientOwnAvatar name={details.fullName || "Client"} fallback={session.user.avatarUrl} size={64} />
         <div className="min-w-0 leading-tight">
           <b className="block truncate text-[18px] text-(--ap-ink)">{details.fullName || "Your name"}</b>
           <span className="ap-sm block">{line}</span>
+          <ClientPhotoControl />
         </div>
       </div>
       <form
@@ -465,7 +476,7 @@ export function HelpSection({ team }: { team: BeelivTeam }) {
   return (
     <SectionCard id="s-help" title="Help & support">
       <div className="flex items-center gap-3.5">
-        <ClientAvatar name={team.name} size={48} />
+        <ClientAvatar name={team.name} photoUrl={team.photoUrl ?? null} size={48} />
         <div className="min-w-0 leading-tight">
           <span className="ap-sm block">Your Beeliv contact</span>
           <b className="block truncate text-[16px] text-(--ap-ink)">{team.name}</b>

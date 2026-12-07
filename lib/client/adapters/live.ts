@@ -38,7 +38,7 @@ import { livePayroll, payrollInScope } from "../payroll-live";
 
 type PortalOutlet = { outletId: string; outletName: string; clientId: string; clientName: string; city: string };
 type PortalMember = { placementId: string; clientId: string; clientName: string; outletId: string; outletName: string; name: string; role: string; department: string; startDate: string; status: string };
-type Portal = { fullName: string; email: string; outlets: PortalOutlet[]; workforce: PortalMember[]; workforceAvailable: boolean; profile: { phone: string; jobTitle: string; notifications: Record<string, boolean> } | null; team?: { clientId: string; name: string; role: string }[] };
+type Portal = { fullName: string; email: string; outlets: PortalOutlet[]; workforce: PortalMember[]; workforceAvailable: boolean; profile: { phone: string; jobTitle: string; notifications: Record<string, boolean> } | null; team?: { clientId: string; name: string; role: string; photoUrl?: string | null }[] };
 
 let cached: Promise<Portal> | null = null;
 function portal(): Promise<Portal> {
@@ -66,7 +66,7 @@ const TEAM = { name: "Beeliv team", role: "Your Beeliv contact", phone: null, em
 function teamFor(p: Portal, clientId?: string | null) {
   // Several clients and "All outlets": only one name when it is the same HR for all of them.
   const t = clientId ? (p.team ?? []).find((x) => x.clientId === clientId) : new Set((p.team ?? []).map((x) => x.name)).size === 1 ? (p.team ?? [])[0] : undefined;
-  return t ? { ...TEAM, name: t.name, role: t.role } : TEAM;
+  return t ? { ...TEAM, name: t.name, role: t.role, photoUrl: t.photoUrl ?? null } : TEAM;
 }
 const oneClient = (p: Portal) => (new Set(p.outlets.map((o) => o.clientId)).size === 1 ? p.outlets[0]?.clientId ?? null : null);
 

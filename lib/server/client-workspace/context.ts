@@ -9,6 +9,7 @@ import { parsePayrollReport, projectClientPayroll, projectClientPayrollItem, typ
 import { projectClientCompletion } from "../staff-documentation/project";
 import type { ClientCompletionDto, ClientStatus } from "../staff-documentation/types";
 import { signApplicantPhotos, signStaffPhotos, type StaffPhoto } from "../staff-photos";
+import { signProfilePhotos } from "../profile-photos";
 
 export type ClientWorkspace = { name: string; scopes: { clientName: string; outletName: string | null }[]; truncated: boolean };
 
@@ -32,7 +33,7 @@ export type ClientPortalMember = { placementId: string; clientId: string; client
 export type ClientPortalProfile = { phone: string; jobTitle: string; notifications: Record<string, boolean> };
 export type ClientPortal = { fullName: string; email: string; outlets: ClientPortalOutlet[]; workforce: ClientPortalMember[]; workforceAvailable: boolean; profile: ClientPortalProfile | null; team: ClientPortalTeam[] };
 /** The HR officer in charge of each of this user's clients (client-team.sql): name and role only, never contact details. */
-export type ClientPortalTeam = { clientId: string; name: string; role: string };
+export type ClientPortalTeam = { clientId: string; name: string; role: string; photoUrl: string | null };
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,8 +57,10 @@ export async function readClientPortal(): Promise<ClientPortal> {
   } : null;
   // HR in charge (client-team.sql); empty before it is installed or when none is assigned. Never blocks the portal.
   const tm = await server.rpc("client_portal_team", { p_actor_uid: actor.uid, p_session_id: actor.sessionId });
+  // The HR officer's own profile photo (profile-photos.sql) is signed here and sent as a link only: no person id reaches the client.
+  const photoOf = new Map((await signProfilePhotos("client", actor.uid, actor.sessionId)).map((p) => [p.personId, p.url]));
   const team: ClientPortalTeam[] = !tm.error && tm.data?.ok === true && Array.isArray(tm.data.items)
-    ? (tm.data.items as Record<string, unknown>[]).filter((t) => UUID.test(str(t.clientId)) && str(t.name)).map((t) => ({ clientId: str(t.clientId), name: str(t.name), role: str(t.role) || "HR Officer" }))
+    ? (tm.data.items as Record<string, unknown>[]).filter((t) => UUID.test(str(t.clientId)) && str(t.name)).map((t) => ({ clientId: str(t.clientId), name: str(t.name), role: str(t.role) || "HR Officer", photoUrl: photoOf.get(str(t.personId).toLowerCase()) ?? null }))
     : [];
   const portal = await server.rpc("client_portal_workforce", { p_actor_uid: actor.uid, p_session_id: actor.sessionId });
   if (!portal.error && portal.data?.ok === true && Array.isArray(portal.data.outlets) && Array.isArray(portal.data.items)) {

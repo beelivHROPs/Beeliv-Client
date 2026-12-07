@@ -71,7 +71,7 @@ function TeamCard({ reason }: { reason: Reason | "" }) {
       {status === "ready" && team ? (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-3.5">
-            <ClientAvatar name={team.name} size={56} />
+            <ClientAvatar name={team.name} photoUrl={team.photoUrl ?? null} size={56} />
             <div className="min-w-0 leading-tight">
               <b className="block truncate text-[18px] text-(--ap-ink)">{team.name}</b>
               <span className="block text-[14px] text-(--ap-muted)">{team.role}, Beeliv Hospitality</span>

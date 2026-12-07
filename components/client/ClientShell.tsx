@@ -51,6 +51,7 @@ import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/c
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
 import { useClientSearchProvider } from "./search/clientSearchProvider";
 import { ClientAvatar } from "./ClientAvatar";
+import { ClientOwnAvatar } from "./ClientOwnAvatar";
 import { ClientGate } from "./ClientGate";
 import { ClientThemeFlag } from "./ClientThemeFlag";
 import { OutletSwitcher } from "./OutletSwitcher";
@@ -242,7 +243,7 @@ function TeamBlock({ team }: { team: BeelivTeam }) {
     <section className="client-side-card rounded-2xl p-3.5" aria-label="Your Beeliv team">
       <b className="block text-[11px] font-bold tracking-[.16em] text-[#c9a97f] uppercase">Your Beeliv Team</b>
       <div className="mt-2.5 flex items-center gap-2.5">
-        <ClientAvatar name={team.name} size={34} className="bg-white/12! text-white!" />
+        <ClientAvatar name={team.name} photoUrl={team.photoUrl ?? null} size={34} className="bg-white/12! text-white!" />
         <span className="min-w-0 leading-tight">
           <b className="block truncate text-[14px] text-white">{team.name}</b>
           <span className="block truncate text-[12px] text-white/65">{team.role}</span>
@@ -345,7 +346,7 @@ function ProfileMenu({ session }: { session: ClientSession | null }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="flex h-12 items-center gap-2.5 rounded-xl py-0 pr-2.5 pl-1 hover:bg-(--ap-line-2)" aria-label="Account menu">
-        <ClientAvatar name={full || "Client"} photoUrl={session?.user.avatarUrl} />
+        <ClientOwnAvatar name={full || "Client"} fallback={session?.user.avatarUrl} />
         <span className="hidden flex-col text-left leading-tight min-[1101px]:flex">
           <b className="text-sm">{short}</b>
           <span className="max-w-[150px] truncate text-[13px] text-(--ap-muted)">{session?.clientName ?? "Client"}</span>
@@ -448,7 +449,7 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
   const home = pathname === "/client";
   const avatar = (
     <TopbarAvatarLink href="/client/settings" label={`Your account, ${full}`}>
-      <ClientAvatar name={full} photoUrl={session?.user.avatarUrl} size={38} />
+      <ClientOwnAvatar name={full} fallback={session?.user.avatarUrl} size={38} />
     </TopbarAvatarLink>
   );
   if (!home) {

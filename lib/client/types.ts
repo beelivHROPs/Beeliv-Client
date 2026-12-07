@@ -62,6 +62,8 @@ export type OutletScope = "all" | string;
 export interface BeelivTeam {
   name: string;
   role: string;
+  /** The HR officer's own profile photo (signed link), when they uploaded one. */
+  photoUrl?: string | null;
   /** Approved contact channels - null until Beeliv confirms them (TBD). */
   phone: string | null;
   email: string | null;
