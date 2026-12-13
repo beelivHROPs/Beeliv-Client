@@ -8,7 +8,7 @@ const LEVELS = ["great", "good", "needs_work"] as const;
 type Level = (typeof LEVELS)[number];
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const isLevel = (v: unknown): v is Level => typeof v === "string" && (LEVELS as readonly string[]).includes(v);
-const REASONS = ["invalid_request", "agreement_required", "no_access", "not_found"];
+const REASONS = ["invalid_request", "agreement_required", "no_access", "not_found", "already_rated"];
 
 export type ClientRatingRow = {
   personId: string; name: string; role: string; outletName: string; since: string;
