@@ -6,7 +6,7 @@
  */
 import type { LucideIcon } from "@/components/applicant/icons";
 import { Briefcase, Calendar, CircleHelp, Clock3, LayoutDashboard, Settings, ShieldCheck, UsersRound } from "@/components/applicant/icons";
-import { BarChart3, ClipboardList, Wallet } from "./icons";
+import { BarChart3, ClipboardList, Star, Wallet } from "./icons";
 
 export type ClientNavItem = {
   href: string;
@@ -25,6 +25,7 @@ export const CLIENT_NAV: ClientNavItem[] = [
   { href: "/client/recruitment", label: "Recruitment / Candidates", short: "Recruitment", icon: Briefcase, mobilePrimary: true },
   { href: "/client/requests", label: "Workforce Requests", icon: ClipboardList },
   { href: "/client/compliance", label: "Documents & Compliance", icon: ShieldCheck },
+  { href: "/client/feedback", label: "Staff feedback", icon: Star },
   { href: "/client/payroll", label: "Payroll", icon: Wallet },
   { href: "/client/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/client/support", label: "Support", icon: CircleHelp },
@@ -34,7 +35,7 @@ export const CLIENT_NAV: ClientNavItem[] = [
 export const CLIENT_SETTINGS: ClientNavItem = { href: "/client/settings", label: "Account / Settings", icon: Settings };
 export const CLIENT_NOTIFICATIONS_HREF = "/client/notifications";
 
-export const MORE_ROUTES = ["/client/schedules", "/client/requests", "/client/compliance", "/client/payroll", "/client/analytics", "/client/support", "/client/settings", "/client/notifications"];
+export const MORE_ROUTES = ["/client/schedules", "/client/requests", "/client/compliance", "/client/feedback", "/client/payroll", "/client/analytics", "/client/support", "/client/settings", "/client/notifications"];
 
 export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/client") return pathname === "/client";

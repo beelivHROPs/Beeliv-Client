@@ -20,6 +20,9 @@ export function setRealClientAdapter(real: ClientAnalyticsAdapter) {
   adapter = real;
 }
 
+/** True only on the localhost prototype (sample data). Live and production never see sample screens. */
+export const isSampleClient = () => adapter === mockClientAdapter;
+
 export const subscribeClient: ClientAnalyticsAdapter["subscribe"] = (l) => {
   const a = adapter.subscribe(l);
   const b = subscribeReaccept(() => l("reset"));
