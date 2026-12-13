@@ -26,6 +26,7 @@ import { AttendanceChip } from "../StatusChip";
 import { AnalyticsPanel, ChartEmptyState, DateRangeSelector, resolveRange, STATUS_LABEL, type PresetOption, type RangeValue } from "../charts";
 import { AttendanceBodySkeleton, AttendanceError } from "./AttendanceStates";
 import { AttendanceDetailSheet } from "./AttendanceDetailSheet";
+import { CodeButton, CodeCard, ToConfirm, VerifiedText } from "./CheckinParts";
 
 const ALL = "all";
 const PAGE = 25;
@@ -146,9 +147,11 @@ export function AttendanceBody() {
         resultCount={list.length}
         onReset={clearFilters}
         analyticsHref={analyticsHref}
+        scopeName={allOutlets ? "" : scopeName}
+        confirmRows={scoped}
       />
       <div className="max-[767px]:hidden">
-      <PageHeading title="Attendance" subtitle={`Who is working, who is late and who is away at ${scopeName}.`} right={<MoreActions actions={[{ label: "View attendance analytics", href: analyticsHref }]} />} />
+      <PageHeading title="Attendance" subtitle={`Who is working, who is late and who is away at ${scopeName}.`} right={<span className="flex items-center gap-2.5"><CodeButton /><MoreActions actions={[{ label: "View attendance analytics", href: analyticsHref }]} /></span>} />
 
       <Reveal as="section" aria-label="Period and filters" className="mb-4 flex flex-col gap-4 min-[768px]:mb-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
@@ -217,6 +220,7 @@ export function AttendanceBody() {
           <div className="max-[767px]:hidden">
             <AnalyticsLink href={analyticsHref} label="View attendance analytics" />
           </div>
+          <ToConfirm rows={scoped} today={today} />
           <Summary totals={totals} rate={rate} status={status} onPick={(s) => setFilter({ status: s === status ? ALL : s })} single={single} />
 
           <Records
@@ -244,8 +248,10 @@ const SEG = { present: "#6ee7a0", late: "#fcd34d", absent: "#fb7185", "on-leave"
 
 /** Phone page: eyebrow + title, one plum hero with rate and a segmented bar, four breakdown tiles, then Needs attention cards. */
 function PhoneAttendance({
-  load, retry, range, setRange, periodLabel, single, totals, rate, records, status, onPick, groups, active, resultCount, onReset, analyticsHref,
+  load, retry, range, setRange, periodLabel, single, totals, rate, records, status, onPick, groups, active, resultCount, onReset, analyticsHref, scopeName, confirmRows,
 }: {
+  scopeName: string;
+  confirmRows: AttendanceRecord[];
   load: string;
   retry: () => void;
   range: RangeValue;
@@ -281,6 +287,8 @@ function PhoneAttendance({
         <p className="mt-2 text-[14.5px] text-(--ap-muted)">{periodLabel}</p>
       </header>
 
+      <CodeCard outletName={scopeName} />
+
       <DateRangeSelector value={range} onChange={setRange} presets={PRESETS} customShowsDates={false} ariaLabel="Attendance period" className="w-full" />
 
       {load === "loading" ? <PhoneSkeleton label="Loading attendance" header={false} tiles={4} cards={3} /> : null}
@@ -304,6 +312,8 @@ function PhoneAttendance({
               {(["present", "late", "absent", "on-leave"] as const).map((k) => (totals[k] > 0 ? <span key={k} style={{ width: `${seg(totals[k])}%`, background: SEG[k] }} className="h-full first:rounded-l-full last:rounded-r-full" /> : null))}
             </div>
           </HeroCard>
+
+          <ToConfirm rows={confirmRows} today={todayISO()} />
 
           <section aria-labelledby="pa-break">
             <h2 id="pa-break" className="mb-2.5 text-[16px] font-semibold text-(--ap-ink)">Attendance breakdown</h2>
@@ -474,6 +484,7 @@ function Records({ rows, total, shown, onMore, showDate, showOutlet, outletName,
                   {showOutlet ? <th scope="col" className="pb-2 font-bold max-[1240px]:hidden">Outlet</th> : null}
                   <th scope="col" className="pb-2 font-bold">Shift</th>
                   <th scope="col" className="pb-2 font-bold">Clock-in</th>
+                  <th scope="col" className="pb-2 font-bold max-[1100px]:hidden">Verified</th>
                   <th scope="col" className="pb-2 text-right font-bold">Status</th>
                 </tr>
               </thead>
@@ -507,6 +518,9 @@ function Records({ rows, total, shown, onMore, showDate, showOutlet, outletName,
                     {showOutlet ? <td className="py-2.5 pr-3 whitespace-nowrap text-(--ap-ink-2) max-[1240px]:hidden">{outletName(r.outletId)}</td> : null}
                     <td className="py-2.5 pr-3 whitespace-nowrap text-(--ap-ink-2)">{(SHIFTS[r.shift]?.label ?? "—")}</td>
                     <td className="py-2.5 pr-3 whitespace-nowrap text-(--ap-ink-2) tabular-nums">{r.clockIn ? formatClock(r.clockIn) : <span className="text-(--ap-faint)">-</span>}</td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap max-[1100px]:hidden">
+                      <VerifiedText r={r} />
+                    </td>
                     <td className="py-2.5 text-right">
                       <AttendanceChip status={r.status} />
                     </td>

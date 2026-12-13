@@ -209,6 +209,8 @@ const atLocal = (date: ISODate, time: string) => new Date(`${date}T${time}:00`).
 /* ---------- the adapter ---------- */
 
 const listeners = new Set<(e: AdapterEvent) => void>();
+/** Sample "Was here" confirmations this session (record id -> HH:MM clock-in). */
+const confirmed = new Map<string, string | null>();
 /** Fixture-only: ids the user has marked read this session. */
 const readNotificationIds = new Set<string>();
 const deletedNotificationIds = new Set<string>();
@@ -491,11 +493,30 @@ export const mockClientAdapter: ClientAnalyticsAdapter = {
     return { canEdit, shifts };
   },
 
+  async getCheckinCode(outletId) {
+    await gate();
+    // Sample: a made-up code that changes each minute (the real one comes from the database).
+    const minute = Math.floor(Date.now() / 60_000);
+    let h = 0;
+    for (const ch of `${outletId}:${minute}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { code: String(h % 1_000_000).padStart(6, "0"), expiresAt: new Date((minute + 1) * 60_000).toISOString(), outletName: OUTLETS.find((o) => o.id === outletId)?.name ?? "" };
+  },
+  async confirmAttendance(recordId, checkIn) {
+    await gate();
+    confirmed.set(recordId, checkIn ? checkIn.slice(11, 16) : null);
+    listeners.forEach((l) => l("notifications"));
+  },
+
   async getAttendanceRecords(scope, range) {
     await gate();
     assertAuthorised(scope);
     if (getPrototypeMode() === "no-report-data") return [];
-    return recordsFor(scope, range.from, range.to).sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : a.date < b.date ? 1 : -1));
+    const weekAgo = addDays(todayISO(), -7);
+    return recordsFor(scope, range.from, range.to).map((r): AttendanceRecord => {
+      const done = confirmed.get(r.id);
+      if (done !== undefined) return { ...r, status: "present", clockIn: done ?? r.clockIn, verifiedBy: "manager", confirmedBy: `${USER.firstName} ${USER.lastName}`, canConfirm: null };
+      return { ...r, verifiedBy: r.clockIn ? "scan" : null, canConfirm: r.status === "absent" && r.date >= weekAgo ? "in" : null };
+    }).sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : a.date < b.date ? 1 : -1));
   },
 
   async getCandidates(scope) {

@@ -27,7 +27,8 @@ import type {
   WorkforceMember,
   WorkforceMemberDetail,
 } from "../types";
-import { coverage, liveShifts, scheduleEntries, scoped, shiftBand, summary, toRecords, trend, week, type MemberLookup } from "../shifts-live";
+import { liveCheckinCode, liveConfirmAttendance } from "../checkin-live";
+import { clearLiveShifts, coverage, liveShifts, scheduleEntries, scoped, shiftBand, summary, toRecords, trend, week, type MemberLookup } from "../shifts-live";
 import { addDays, startOfWeek, todayISO } from "../format";
 import { errorFromReply, isKnownErrorCode, networkError, replyCode } from "../../shared/error-messages";
 import {
@@ -188,6 +189,12 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
   markAllNotificationsRead: async () => undefined,
   deleteNotification: async () => undefined,
   getWorkforce: async (scope) => inScope((await portal()).workforce, scope).map(member),
+  getCheckinCode: (outletId) => liveCheckinCode(outletId),
+  async confirmAttendance(recordId, checkIn, checkOut) {
+    await liveConfirmAttendance(recordId, checkIn, checkOut);
+    clearLiveShifts();
+    for (const l of listeners) l("notifications"); // open lists refresh quietly
+  },
   async getAttendanceRecords(scope, range) {
     const [items, lookup] = await Promise.all([liveShifts(range.from, range.to), memberLookup()]);
     return toRecords(scoped(items, scope), lookup);

@@ -51,6 +51,8 @@ export const markAllNotificationsRead = () => adapter.markAllNotificationsRead()
 
 export const getWorkforce = (scope: OutletScope) => adapter.getWorkforce(scope);
 export const getAttendanceRecords = (scope: OutletScope, range: DateRange) => adapter.getAttendanceRecords(scope, range);
+export const getCheckinCode = (outletId: string) => adapter.getCheckinCode(outletId);
+export const confirmAttendance = (recordId: string, checkIn: string | null, checkOut: string | null) => adapter.confirmAttendance(recordId, checkIn, checkOut);
 export const getCandidates = (scope: OutletScope) => adapter.getCandidates(scope);
 export const getWorkforceRequests = (scope: OutletScope) => adapter.getWorkforceRequests(scope);
 export const getDocuments = (scope: OutletScope) => adapter.getDocuments(scope);
