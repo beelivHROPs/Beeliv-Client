@@ -6,7 +6,7 @@
  * Teamwork (Great, Good, Needs work) and an optional note. Saving again this month replaces it. Beeliv sees it; staff don't.
  * Live: /api/client/ratings. Localhost prototype: sample staff, saved in memory only.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { PageHeading } from "@/components/applicant/primitives";
 import { isSampleClient } from "@/lib/client/service";
@@ -118,7 +118,8 @@ export function FeedbackBody() {
           <p className="border-t border-(--ap-line-2) px-5 py-6 text-[14.5px] text-(--ap-muted)">When Beeliv places staff with you, they show here for you to rate.</p>
         ) : (
           ordered.map((r) => (
-            <div key={r.personId} className="flex min-h-[66px] flex-wrap items-center gap-3.5 border-t border-(--ap-line-2) px-5 py-3">
+            <div key={r.personId} {...(r.rating ? { role: "button", tabIndex: 0, "aria-label": `View ${r.name}'s rating`, onClick: () => setRating(r), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRating(r); } } } : {})}
+              className={`flex min-h-[66px] flex-wrap items-center gap-3.5 border-t border-(--ap-line-2) px-5 py-3 ${r.rating ? "cursor-pointer transition-colors hover:bg-(--ap-tint-soft) focus-visible:bg-(--ap-tint-soft) focus-visible:outline-none" : ""}`}>
               <PersonPhoto name={r.name} size={40} />
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[15px] text-(--ap-ink)">{r.name}</b>
@@ -153,6 +154,7 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const first = row.name.split(" ")[0];
+  const locked = !!r; // a saved rating is view-only (locked once saved)
   const ready = overall > 0 && AREAS.every((a) => areas[a.key]);
 
   const save = async () => {
@@ -183,7 +185,7 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
         <Dialog.Backdrop className="fixed inset-0 z-[70] bg-[rgba(17,17,27,.42)]" />
         <Dialog.Popup className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-y-auto rounded-t-[28px] bg-(--ap-surface) outline-none sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[480px] sm:rounded-none">
           <div className="flex items-center justify-between px-6 pt-6 pb-1">
-            <Dialog.Title className="font-serif text-[26px] font-medium text-(--ap-ink)">Rate {month}</Dialog.Title>
+            <Dialog.Title className="font-serif text-[26px] font-medium text-(--ap-ink)">{locked ? `${month} rating` : `Rate ${month}`}</Dialog.Title>
             <Dialog.Close aria-label="Close" className="flex size-10 items-center justify-center rounded-full text-[22px] text-(--ap-ink) hover:bg-(--ap-tint-soft)">&times;</Dialog.Close>
           </div>
           <div className="flex flex-1 flex-col gap-5 px-6 py-3">
@@ -200,7 +202,7 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
               <div className="flex items-center gap-3.5">
                 <span className="flex gap-1.5" role="radiogroup" aria-label="Overall rating">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" role="radio" aria-checked={overall === n} aria-label={`${n} star${n === 1 ? "" : "s"}`} onClick={() => setOverall(n)} className="rounded-md p-0.5">
+                    <button key={n} type="button" role="radio" aria-checked={overall === n} aria-label={`${n} star${n === 1 ? "" : "s"}`} disabled={locked} onClick={() => setOverall(n)} className="rounded-md p-0.5 disabled:cursor-default">
                       <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={n <= overall ? "text-(--ap-gold)" : "text-(--ap-line)"}><path d={STAR} /></svg>
                     </button>
                   ))}
@@ -216,8 +218,8 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
                   {LEVELS.map((l) => {
                     const on = areas[a.key] === l.key;
                     return (
-                      <button key={l.key} type="button" role="radio" aria-checked={on} onClick={() => setAreas((s) => ({ ...s, [a.key]: l.key }))}
-                        className={`h-10 flex-1 rounded-xl text-[14px] font-extrabold transition-colors ${on ? "bg-(--ap-violet) text-white" : "bg-(--ap-tint-soft) text-(--ap-ink) hover:bg-(--ap-tint)"}`}>
+                      <button key={l.key} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => setAreas((s) => ({ ...s, [a.key]: l.key }))}
+                        className={`h-10 flex-1 rounded-xl text-[14px] font-extrabold transition-colors disabled:cursor-default ${on ? "bg-(--ap-violet) text-white" : locked ? "bg-(--ap-tint-soft) text-(--ap-muted)" : "bg-(--ap-tint-soft) text-(--ap-ink) hover:bg-(--ap-tint)"}`}>
                         {l.label}
                       </button>
                     );
@@ -226,17 +228,28 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
               </fieldset>
             ))}
 
+            {locked ? (
+              <div className="flex flex-col gap-2">
+                <span className="text-[14px] font-bold text-(--ap-ink-2)">Your note</span>
+                <p className="rounded-2xl bg-(--ap-tint-soft) p-3.5 text-[15px] leading-relaxed whitespace-pre-line text-(--ap-ink)">{r?.note || "No note added."}</p>
+              </div>
+            ) : (
             <label className="flex flex-col gap-2">
               <span className="text-[14px] font-bold text-(--ap-ink-2)">Anything to add? <span className="font-medium text-(--ap-muted)">(optional)</span></span>
               <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`What is ${first} doing well, or what could be better?`}
                 className="rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-3.5 text-[16px] text-(--ap-ink) outline-none focus:border-(--ap-violet)" />
             </label>
-            <p className="text-[13.5px] text-(--ap-muted)">Beeliv sees this. {first} doesn&rsquo;t see your rating or note. Once saved, this month&rsquo;s rating can&rsquo;t be changed.</p>
+            )}
+            <p className="text-[13.5px] text-(--ap-muted)">{locked ? `Rated ${shortDate(r?.at ?? "")}. Saved ratings can't be changed. Beeliv sees this; ${first} doesn't.` : <>Beeliv sees this. {first} doesn&rsquo;t see your rating or note. Once saved, this month&rsquo;s rating can&rsquo;t be changed.</>}</p>
             {error ? <p role="alert" className="text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
           </div>
           <div className="flex gap-3 border-t border-(--ap-line) px-6 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
-            <Dialog.Close className="ap-btn ap-btn-o flex-1">Cancel</Dialog.Close>
-            <button type="button" onClick={save} disabled={!ready || busy} className="ap-btn ap-btn-p flex-1 disabled:opacity-50">{busy ? "Saving…" : "Save rating"}</button>
+            {locked ? <Dialog.Close className="ap-btn ap-btn-p flex-1">Close</Dialog.Close> : (
+              <>
+                <Dialog.Close className="ap-btn ap-btn-o flex-1">Cancel</Dialog.Close>
+                <button type="button" onClick={save} disabled={!ready || busy} className="ap-btn ap-btn-p flex-1 disabled:opacity-50">{busy ? "Saving…" : "Save rating"}</button>
+              </>
+            )}
           </div>
         </Dialog.Popup>
       </Dialog.Portal>
