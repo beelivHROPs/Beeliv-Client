@@ -127,8 +127,7 @@ export function FeedbackBody() {
               {r.rating ? (
                 <>
                   <Stars n={r.rating.overall} />
-                  <span className="hidden w-[92px] text-[13px] text-(--ap-muted) sm:inline">Rated {shortDate(r.rating.at)}</span>
-                  <button type="button" onClick={() => setRating(r)} className="ap-btn ap-btn-o ap-btn-sm">Change</button>
+                  <span className="text-[13px] text-(--ap-muted)">Rated {shortDate(r.rating.at)}</span>
                 </>
               ) : (
                 <>
@@ -168,8 +167,9 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
     }
     try {
       const res = await fetch("/api/client/ratings", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean };
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: { code?: string } };
       if (j.ok === true) onSaved();
+      else if (j.error?.code === "already_rated") { setError("This month's rating is already saved and can't be changed."); setBusy(false); }
       else { setError("We couldn't save this rating. Please try again."); setBusy(false); }
     } catch {
       setError("We couldn't reach Beeliv. Check your connection and try again.");
@@ -231,7 +231,7 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
               <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`What is ${first} doing well, or what could be better?`}
                 className="rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-3.5 text-[16px] text-(--ap-ink) outline-none focus:border-(--ap-violet)" />
             </label>
-            <p className="text-[13.5px] text-(--ap-muted)">Beeliv sees this. {first} doesn&rsquo;t see your rating or note.</p>
+            <p className="text-[13.5px] text-(--ap-muted)">Beeliv sees this. {first} doesn&rsquo;t see your rating or note. Once saved, this month&rsquo;s rating can&rsquo;t be changed.</p>
             {error ? <p role="alert" className="text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
           </div>
           <div className="flex gap-3 border-t border-(--ap-line) px-6 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">

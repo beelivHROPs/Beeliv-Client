@@ -6,7 +6,7 @@ import { readClientRatings, saveClientRating } from "@/lib/server/client-workspa
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const HEADERS = { "Cache-Control": "private, no-store" };
-const STATUS: Record<string, number> = { invalid_request: 400, agreement_required: 403, no_access: 403, forbidden: 403, not_found: 404, rate_limited: 429, unavailable: 503 };
+const STATUS: Record<string, number> = { invalid_request: 400, agreement_required: 403, no_access: 403, forbidden: 403, not_found: 404, already_rated: 409, rate_limited: 429, unavailable: 503 };
 
 function failure(error: unknown) {
   const code = error instanceof RateFailure ? "rate_limited" : error instanceof Error && error.message in STATUS ? error.message : "unauthenticated";
