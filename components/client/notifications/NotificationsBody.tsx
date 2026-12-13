@@ -19,6 +19,21 @@ import { fromClient } from "@/lib/notifications/adapters";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import { useClientLive } from "@/components/client/ClientLiveBoot";
+import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
+import { setSoundPrefs, useSoundPrefs } from "@/lib/admin/sound";
+
+/** Prototype DK_N_client right column: only real, saved settings (Sound is this device's sound switch). */
+function ClientAlerts() {
+  const sound = useSoundPrefs();
+  return (
+    <AlertSettingsCard
+      rows={[{ key: "sound", label: "Sound", on: sound.on, onChange: (on) => setSoundPrefs({ on }) }]}
+      note="Important updates always reach you. Choose the rest in Settings."
+      settingsHref="/client/settings#s-notif"
+      settingsLabel="All notification settings"
+    />
+  );
+}
 
 const EMPTY_TEXT = "Updates about candidates, workforce requests and documents will show up here.";
 
@@ -41,7 +56,7 @@ function SampleNotificationsBody() {
 
   return (
     <div>
-      <div className="w-full">
+      <div className={status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
         <PageHeading title="Notifications" />
       </div>
       {status === "loading" ? (
@@ -55,6 +70,7 @@ function SampleNotificationsBody() {
       ) : (
         <NotificationList
           wide
+          aside={<ClientAlerts />}
           items={items}
           emptyText={EMPTY_TEXT}
           onOpen={(n) => {
@@ -93,7 +109,7 @@ function LiveNotificationsBody() {
 
   return (
     <div>
-      <div className="w-full">
+      <div className={live.status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
         <PageHeading title="Notifications" />
       </div>
       {live.status === "loading" ? (
@@ -107,6 +123,7 @@ function LiveNotificationsBody() {
       ) : (
         <NotificationList
           wide
+          aside={<ClientAlerts />}
           items={live.items}
           emptyText={EMPTY_TEXT}
           onOpen={(n) => {
