@@ -24,9 +24,14 @@ export type LiveShift = {
   outletId: string; outletName: string; staffName: string; checkInAt: string | null; checkOutAt: string | null; status: LiveShiftStatus;
   /** shift-checkout-early.sql (older replies leave them out). */
   leftEarly?: boolean; incomplete?: boolean;
+  /** attendance-scan.sql (older replies leave them out). */
+  inMethod?: "scan" | "manager" | null; outMethod?: "scan" | "manager" | null; confirmedBy?: string | null;
 };
 /** Who a shift's person is on the Client's own staff list (placement id), when that can be told for certain. */
 export type MemberLookup = (outletId: string, staffName: string) => string | null;
+
+/** Today in Lagos (YYYY-MM-DD). */
+const today = (): ISODate => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
 
 /** The database refuses a window longer than 62 days; ask in slices of at most this many days (inclusive). */
 const SLICE_DAYS = 60;
@@ -46,6 +51,11 @@ async function fetchSlice(from: ISODate, to: ISODate): Promise<LiveShift[]> {
     throw code && code !== "unavailable" && isKnownErrorCode(code) ? errorFromReply(j, "shift") : new Error("Shifts could not be loaded. Please try again.");
   }
   return j.items as LiveShift[];
+}
+
+/** Forget cached shifts (after a manager confirms a missed scan). */
+export function clearLiveShifts() {
+  cache.clear();
 }
 
 /** Published shifts in [from, to] (inclusive), all outlets the user may see. Shared for a few seconds across the page's cards. */
@@ -115,6 +125,10 @@ export function toRecords(items: LiveShift[], lookup: MemberLookup): AttendanceR
       note: s.incomplete ? ("incomplete" as const) : s.leftEarly ? ("left-early" as const) : null,
       clockOut: s.status === "present" || s.status === "late" ? clockIn(s.checkOutAt) : null,
       shiftStart: s.start, shiftEnd: s.end,
+      verifiedBy: s.inMethod === "scan" || s.inMethod === "manager" ? s.inMethod : null,
+      confirmedBy: s.confirmedBy ?? null,
+      // The database lets a client user record a missed scan up to 7 days after the shift (client_attendance_confirm).
+      canConfirm: s.date < addDays(today(), -7) ? null : s.status === "absent" ? ("in" as const) : s.incomplete ? ("out" as const) : null,
     }))
     .sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : a.date < b.date ? 1 : -1));
 }

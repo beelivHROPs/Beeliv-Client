@@ -12,6 +12,7 @@
  */
 import type {
   ActivityItem,
+  CheckinCode,
   AttendanceRecord,
   AttendanceSummary,
   AttendanceTrendPoint,
@@ -76,6 +77,10 @@ export interface ClientAnalyticsAdapter {
   // Records (what the analytics drill into)
   getWorkforce(scope: OutletScope): Promise<WorkforceMember[]>;
   getAttendanceRecords(scope: OutletScope, range: DateRange): Promise<AttendanceRecord[]>;
+  /** The outlet's current check-in code (changes every minute; staff scan it in the Talent app). */
+  getCheckinCode(outletId: string): Promise<CheckinCode>;
+  /** "Was here" for a missed scan: ISO times; checkOut null = leave it open. Emits "notifications". */
+  confirmAttendance(recordId: string, checkIn: string | null, checkOut: string | null): Promise<void>;
   getCandidates(scope: OutletScope): Promise<CandidateReview[]>;
   getWorkforceRequests(scope: OutletScope): Promise<WorkforceRequest[]>;
   getDocuments(scope: OutletScope): Promise<ComplianceItem[]>;

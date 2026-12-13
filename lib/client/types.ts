@@ -126,6 +126,19 @@ export interface AttendanceRecord {
   clockOut?: ClockTime | null;
   shiftStart?: ClockTime;
   shiftEnd?: ClockTime;
+  /** attendance-scan.sql: how the clock-in was verified ("scan" = staff scanned the outlet code; "manager" = a client user confirmed it). Null = not verified / before scanning. */
+  verifiedBy?: "scan" | "manager" | null;
+  /** Who confirmed it, when verifiedBy is "manager". */
+  confirmedBy?: string | null;
+  /** A missed scan the client may still fix (up to 7 days): "in" = no clock-in, "out" = no clock-out. */
+  canConfirm?: "in" | "out" | null;
+}
+
+/** The outlet's current check-in code (attendance-scan.sql). Changes every minute. */
+export interface CheckinCode {
+  code: string;
+  expiresAt: string;
+  outletName: string;
 }
 
 export interface DateRange {

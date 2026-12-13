@@ -294,3 +294,37 @@ export async function readClientStaffPhotos(): Promise<{ placementIds: string[];
     return shared;
   }
 }
+
+/* ------------------------------------ Check-in code + missed scans (attendance-scan.sql) ------------------------------------ */
+
+const ISO_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+const CHECKIN_REASONS = ["invalid_request", "agreement_required", "no_access", "not_found", "not_started", "too_late", "already_recorded", "check_in_required", "invalid_time"];
+function checkinRefusal(data: { reason?: unknown } | null | undefined): never {
+  const reason = typeof data?.reason === "string" ? data.reason : "";
+  throw new Error(CHECKIN_REASONS.includes(reason) ? reason : "unavailable");
+}
+
+/** The outlet's current check-in code (changes every minute). The database checks the outlet is in the user's scope. */
+export async function readCheckinCode(input: unknown): Promise<{ code: string; expiresAt: string; outletName: string }> {
+  const outletId = input && typeof input === "object" ? (input as { outletId?: unknown }).outletId : null;
+  if (typeof outletId !== "string" || !UUID.test(outletId)) throw new Error("invalid_request");
+  const actor = await verifiedClientActor("client-checkin");
+  const { data, error } = await adminClient("client").rpc("client_checkin_code", { p_actor_uid: actor.uid, p_session_id: actor.sessionId, p_outlet_id: outletId });
+  if (error) throw new Error("unavailable");
+  if (data?.ok !== true) checkinRefusal(data);
+  if (typeof data.code !== "string" || !/^\d{6}$/.test(data.code) || typeof data.expiresAt !== "string") throw new Error("unavailable");
+  return { code: data.code, expiresAt: data.expiresAt, outletName: typeof data.outletName === "string" ? data.outletName.slice(0, 120) : "" };
+}
+
+/** "Was here": a client user records times for a missed scan (from the shift start until 7 days after it ends). */
+export async function confirmMissedScan(input: unknown): Promise<void> {
+  const r = input && typeof input === "object" ? (input as { shiftId?: unknown; checkIn?: unknown; checkOut?: unknown }) : {};
+  const shiftId = typeof r.shiftId === "string" && UUID.test(r.shiftId) ? r.shiftId : null;
+  const checkIn = r.checkIn == null ? null : typeof r.checkIn === "string" && ISO_TS.test(r.checkIn) ? r.checkIn : undefined;
+  const checkOut = r.checkOut == null ? null : typeof r.checkOut === "string" && ISO_TS.test(r.checkOut) ? r.checkOut : undefined;
+  if (!shiftId || checkIn === undefined || checkOut === undefined || (checkIn === null && checkOut === null)) throw new Error("invalid_request");
+  const actor = await verifiedClientActor("client-checkin", "org_write");
+  const { data, error } = await adminClient("client").rpc("client_attendance_confirm", { p_actor_uid: actor.uid, p_session_id: actor.sessionId, p_shift_id: shiftId, p_check_in: checkIn, p_check_out: checkOut });
+  if (error) throw new Error("unavailable");
+  if (data?.ok !== true) checkinRefusal(data);
+}
