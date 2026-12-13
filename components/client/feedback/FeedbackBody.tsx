@@ -181,7 +181,7 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
     <Dialog.Root open onOpenChange={(o) => { if (!o) onClose(); }}>
       <Dialog.Portal container={typeof document === "undefined" ? undefined : (document.querySelector(".applicant-shell") as HTMLElement | null)}>
         <Dialog.Backdrop className="fixed inset-0 z-[70] bg-[rgba(17,17,27,.42)]" />
-        <Dialog.Popup className="ax-root fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-y-auto rounded-t-[28px] bg-(--ap-surface) outline-none sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[480px] sm:rounded-none">
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-y-auto rounded-t-[28px] bg-(--ap-surface) outline-none sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[480px] sm:rounded-none">
           <div className="flex items-center justify-between px-6 pt-6 pb-1">
             <Dialog.Title className="font-serif text-[26px] font-medium text-(--ap-ink)">Rate {month}</Dialog.Title>
             <Dialog.Close aria-label="Close" className="flex size-10 items-center justify-center rounded-full text-[22px] text-(--ap-ink) hover:bg-(--ap-tint-soft)">&times;</Dialog.Close>
