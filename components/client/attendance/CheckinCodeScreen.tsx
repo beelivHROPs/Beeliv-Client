@@ -115,8 +115,8 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
     ["Point your camera at this code", "It records your time straight away"],
   ];
   return (
-    <div className="mx-auto flex min-h-full items-center justify-center gap-[110px] px-20 pt-28 pb-16 max-[1100px]:gap-14 max-[1000px]:flex-col-reverse max-[1000px]:gap-9 max-[767px]:px-5 max-[767px]:pt-24">
-      <div className="flex w-[470px] max-w-full flex-col gap-5.5">
+    <div className="mx-auto flex min-h-full items-center justify-center gap-[110px] px-20 pt-[clamp(76px,11vh,112px)] pb-[clamp(16px,4vh,64px)] max-[1100px]:gap-14 max-[1000px]:flex-col-reverse max-[1000px]:gap-9 max-[767px]:px-5 max-[767px]:pt-24">
+      <div className="flex w-[470px] max-w-full flex-col gap-[clamp(10px,2.2vh,22px)]">
         <span className="inline-flex h-[34px] items-center gap-1.5 self-start rounded-full border border-[#ece6e3] bg-white px-3.5 text-[14px] font-extrabold text-[#6f294f]">
           <svg className="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" />
@@ -124,12 +124,12 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
           </svg>
           {place}
         </span>
-        <h1 className="ap-serif m-0 text-[54px] leading-[1.06] font-medium max-[767px]:text-[36px]">
+        <h1 className="ap-serif m-0 text-[clamp(34px,6.4vh,54px)] leading-[1.06] font-medium max-[767px]:text-[36px]">
           Scan to clock in
           <br />
           or out
         </h1>
-        <ol className="m-0 mt-1.5 flex list-none flex-col gap-4 p-0">
+        <ol className="m-0 flex list-none flex-col gap-[clamp(8px,1.8vh,16px)] p-0">
           {steps.map(([t, d], i) => (
             <li key={t} className="flex items-start gap-3.5">
               <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#f4e9ef] text-[15px] font-extrabold text-[#6f294f]">{i + 1}</span>
@@ -140,8 +140,8 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
             </li>
           ))}
         </ol>
-        <div className="mt-2.5 flex items-center gap-4 self-start rounded-[20px] border border-[#ece6e3] bg-white px-4.5 py-3.5">
-          <span className="relative size-[78px] shrink-0">
+        <div className="flex items-center gap-4 self-start rounded-[20px] border border-[#ece6e3] bg-white px-4.5 py-[clamp(8px,1.4vh,14px)]">
+          <span className="relative size-[clamp(56px,8vh,78px)] shrink-0">
             <svg viewBox="0 0 78 78" className="size-full" aria-hidden="true">
               <circle cx="39" cy="39" r={r} fill="none" stroke="#efe6e0" strokeWidth="7" />
               <circle cx="39" cy="39" r={r} fill="none" stroke="#6f294f" strokeWidth="7" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - left / 60)} transform="rotate(-90 39 39)" />
@@ -155,16 +155,16 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
         </div>
       </div>
       <div className="rounded-[44px] bg-[linear-gradient(150deg,#e9d7a6,#c79bb2_45%,#6f294f)] p-3.5 shadow-[0_40px_70px_-34px_rgba(74,24,52,.55)] max-[767px]:rounded-[32px] max-[767px]:p-2.5">
-        <div className="flex flex-col items-center gap-4 rounded-[32px] bg-white p-[34px] max-[767px]:rounded-[24px] max-[767px]:p-5">
+        <div className="flex flex-col items-center gap-[clamp(8px,1.5vh,16px)] rounded-[32px] bg-white p-[clamp(18px,3.4vh,34px)] max-[767px]:rounded-[24px] max-[767px]:p-5">
           {error ? (
-            <div className="flex size-[420px] flex-col items-center justify-center gap-3 px-8 text-center max-[767px]:size-[250px]">
+            <div className="flex size-[min(420px,calc(100dvh-230px))] flex-col items-center justify-center gap-3 px-8 text-center max-[767px]:size-[250px]">
               <b className="text-[18px]">The code couldn&apos;t be loaded</b>
               <span className="text-[14px] text-[#625a64]">{error} Trying again shortly.</span>
             </div>
           ) : svg ? (
-            <div role="img" aria-label={`Check-in QR code for ${place}`} className="size-[420px] max-[767px]:size-[250px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+            <div role="img" aria-label={`Check-in QR code for ${place}`} className="size-[min(420px,calc(100dvh-230px))] max-[767px]:size-[250px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
           ) : (
-            <div className="ap-shimmer size-[420px] rounded-2xl max-[767px]:size-[250px]" role="status" aria-label="Loading the code" />
+            <div className="ap-shimmer size-[min(420px,calc(100dvh-230px))] rounded-2xl max-[767px]:size-[250px]" role="status" aria-label="Loading the code" />
           )}
           <span className="text-[13px] font-extrabold tracking-[.14em] text-[#8a8494] uppercase">Beeliv · {place}</span>
         </div>
