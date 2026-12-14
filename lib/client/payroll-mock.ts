@@ -34,7 +34,7 @@ const BASE_PAY: Record<string, number> = {
   Steward: 150_000,
   Cleaner: 150_000,
 };
-const BEELIV = "Blessing Adebayo";
+const BEELIV = "Funmi Sample";
 /** The sample Beeliv payment account (same sample account as the Admin prototype, lib/admin/payroll/mock.ts). */
 const PAY_TO = { bankName: "Sample Bank Plc", accountName: "Beeliv Hospitality Ltd (sample)", accountNumber: "0123456789", note: "Use the pay period reference as the transfer narration." };
 const ME = "Tunde Adeyemi";
