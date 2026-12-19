@@ -41,7 +41,9 @@ export function toPayrollPeriod(raw: unknown): PayrollPeriod | null {
     payTo: ((t) => (t && str(t.accountNumber) ? { bankName: str(t.bankName), accountName: str(t.accountName), accountNumber: str(t.accountNumber), note: str(t.note) } : null))(rec(r.payTo)),
     lines: (Array.isArray(r.lines) ? r.lines : []).flatMap((x): PayrollLine[] => {
       const l = rec(x);
-      return l ? [{ placementId: str(l.placementId), name: str(l.name), role: str(l.role), days: typeof l.days === "number" ? l.days : null, amount: num(l.amount) }] : [];
+      return l ? [{ placementId: str(l.placementId), name: str(l.name), role: str(l.role), days: typeof l.days === "number" ? l.days : null,
+        // What the client pays for this person: pay after any deductions (lead 2026-12-19), so the lines add up to the total.
+        amount: l.net !== undefined && l.net !== null ? num(l.net) : num(l.amount) }] : [];
     }),
     history: (Array.isArray(r.history) ? r.history : []).flatMap((x): PayrollEvent[] => {
       const e = rec(x);
