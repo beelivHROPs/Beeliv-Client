@@ -140,7 +140,8 @@ export const useNotifications = (): Loadable<ClientNotification[]> => useScoped(
 export const useWorkforce = (): Loadable<WorkforceMember[]> => useScoped(service.getWorkforce, emptyList);
 export function useAttendanceRecords(from: ISODate, to: ISODate): Loadable<AttendanceRecord[]> {
   const load = useCallback((s: OutletScope) => service.getAttendanceRecords(s, { from, to }), [from, to]);
-  return useScoped(load, emptyList);
+  // softNotifications: a confirmed missed scan (confirmAttendance) refreshes the open list without a reload.
+  return useScoped(load, emptyList, { softNotifications: true });
 }
 export const useCandidates = (): Loadable<CandidateReview[]> => useScoped(service.getCandidates, emptyList, { softNotifications: true });
 export const useWorkforceRequests = (): Loadable<WorkforceRequest[]> => useScoped(service.getWorkforceRequests, emptyList, { softNotifications: true });
