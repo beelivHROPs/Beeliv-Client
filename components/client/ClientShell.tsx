@@ -16,6 +16,7 @@ import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { ClientSupportChat } from "./support/ClientSupportChat";
+import { useIsPhone } from "@/components/applicant/motion";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -69,6 +70,7 @@ const PILL_ROW = "flex h-10.5 items-center gap-2.5 rounded-[9px] px-2.5 text-sm 
 
 function ClientShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const phone = useIsPhone();
   const { data: session } = useClientSession();
   // While first-time setup is unfinished the menu is limited to Overview + Support (the rest is hidden until it is done).
   const { data: onboarding } = useOnboarding();
@@ -139,7 +141,8 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
 
         {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts} session={session} outletName={scopeLabel(outlet.scope, outlet)} />}
         {/* Support chat: corner button on every page, panel, folded bar (components/shared/support-chat). */}
-        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
+        {/* Phones: no floating chat button (lead 2026-12-23); Support stays in the menu. */}
+        {!gate && !phone && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
       </div>
     </MotionRoot>
