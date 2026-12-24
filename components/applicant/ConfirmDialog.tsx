@@ -23,7 +23,7 @@ import { useId, useState, useSyncExternalStore, type ReactNode, useEffect } from
 import { type LucideIcon } from "@/components/applicant/icons";
 import { ConfirmActions, ConfirmHeader, ConfirmPortal, ConfirmShell, type ConfirmMeaning } from "./dialogs/ConfirmSheet";
 
-export type ConfirmTone = "danger" | "caution" | "neutral";
+export type ConfirmTone = "danger" | "caution" | "neutral" | "success";
 
 export type ConfirmOptions = {
   tone?: ConfirmTone;
@@ -34,11 +34,15 @@ export type ConfirmOptions = {
   points?: string[];
   confirmLabel: string;
   cancelLabel?: string;
+  /** One-button message (no way back needed). */
+  hideCancel?: boolean;
   /** Require typing this exact word (e.g. "DELETE") before confirming. */
   typeToConfirm?: string;
   /** Require ticking this acknowledgement before confirming. */
   acknowledge?: string;
   onConfirm?: () => void | Promise<void>;
+  /** Optional text box; confirming needs at least `min` characters. The caller keeps the value through onChange. */
+  input?: { label: string; placeholder?: string; min?: number; max?: number; onChange: (value: string) => void };
 };
 
 type Request = ConfirmOptions & { resolve: (ok: boolean) => void };
@@ -63,11 +67,12 @@ function close(ok: boolean) {
   r?.resolve(ok);
 }
 
-const MEANING: Record<ConfirmTone, ConfirmMeaning> = { danger: "danger", caution: "care", neutral: "info" };
+const MEANING: Record<ConfirmTone, ConfirmMeaning> = { danger: "danger", caution: "care", neutral: "info", success: "success" };
 const BOX: Record<ConfirmTone, { box: string; dot: string }> = {
   danger: { box: "bg-[#fff1f2] border-[#fecdd3]", dot: "bg-(--ap-rose)" },
   caution: { box: "bg-[#fffbeb] border-[#fde68a]", dot: "bg-[#f59e0b]" },
   neutral: { box: "bg-[#fbf8fd] border-(--ap-line)", dot: "bg-(--ap-violet)" },
+  success: { box: "bg-[#f0fbf4] border-[#bbf7d0]", dot: "bg-[#16a34a]" },
 };
 
 /*
@@ -116,12 +121,13 @@ function Dialog({ req }: { req: Request }) {
   const tone = req.tone ?? "neutral";
   const [typed, setTyped] = useState("");
   const [ack, setAck] = useState(false);
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const titleId = useId();
   const descId = useId();
   const inputId = useId();
 
-  const ready = (!req.typeToConfirm || typed.trim() === req.typeToConfirm) && (!req.acknowledge || ack) && !busy;
+  const ready = (!req.typeToConfirm || typed.trim() === req.typeToConfirm) && (!req.acknowledge || ack) && (!req.input || text.trim().length >= (req.input.min ?? 1)) && !busy;
 
   function confirm() {
     if (!ready) return;
@@ -136,7 +142,7 @@ function Dialog({ req }: { req: Request }) {
   }
 
   return (
-    <ConfirmShell onClose={() => close(false)} busy={busy} labelledBy={titleId} describedBy={req.description ? descId : undefined}>
+    <ConfirmShell z={160} onClose={() => close(false)} busy={busy} labelledBy={titleId} describedBy={req.description ? descId : undefined}>
       <ConfirmHeader meaning={MEANING[tone]} icon={req.icon} title={req.title} titleId={titleId} body={req.description} bodyId={descId} />
 
       {req.points?.length ? (
@@ -194,10 +200,31 @@ function Dialog({ req }: { req: Request }) {
         </div>
       ) : null}
 
+      {req.input ? (
+        <div className="mt-4 flex flex-col gap-1.5">
+          <label htmlFor={inputId} className="text-sm font-semibold text-(--ap-ink-2)">
+            {req.input.label}
+          </label>
+          <textarea
+            id={inputId}
+            data-autofocus=""
+            rows={3}
+            maxLength={req.input.max ?? 300}
+            placeholder={req.input.placeholder}
+            className="ap-input min-h-[88px] py-2.5"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              req.input?.onChange(e.target.value);
+            }}
+          />
+        </div>
+      ) : null}
+
       <ConfirmActions
         danger={tone === "danger"}
         primary={{ label: req.confirmLabel, onClick: confirm, disabled: !ready, busy, busyLabel: "Working…" }}
-        secondary={{ label: req.cancelLabel ?? "Go back", onClick: () => close(false) }}
+        secondary={req.hideCancel ? undefined : { label: req.cancelLabel ?? "Go back", onClick: () => close(false) }}
       />
     </ConfirmShell>
   );
