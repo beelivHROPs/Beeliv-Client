@@ -23,12 +23,13 @@ import { PcSupport } from "../phone/PcSupport";
  */
 export function SupportBody({ initialReason }: { initialReason?: string }) {
   useEffect(() => {
-    if (initialReason && (CLIENT_SUPPORT_TOPICS as readonly string[]).includes(initialReason)) supportChat.openNew(initialReason);
+    // Phones open the new-message page instead (PcSupport); the chat panel is desktop only.
+    if (initialReason && window.innerWidth >= 768 && (CLIENT_SUPPORT_TOPICS as readonly string[]).includes(initialReason)) supportChat.openNew(initialReason);
   }, [initialReason]);
   return (
     <>
     <div className="min-[768px]:hidden">
-      <PcSupport />
+      <PcSupport initialReason={initialReason && (CLIENT_SUPPORT_TOPICS as readonly string[]).includes(initialReason) ? initialReason : undefined} />
     </div>
     <div className="max-[767px]:hidden">
       <PageHeading title="Support" subtitle="Reach your Beeliv team, or find a quick answer." />

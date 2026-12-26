@@ -1,5 +1,6 @@
 "use client";
 
+import { PtPicker } from "@/components/talent-phone/PtSheets";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { PtChip, PtIcon, type PtTone } from "@/components/talent-phone/kit";
@@ -203,32 +204,23 @@ function PcRequestNew({ onBack, onSent }: { onBack: () => void; onSent: (r: Work
           </span>
         </div>
         {outlets.length > 1 ? (
-          <label className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5">
             <span className={lbl}>Outlet</span>
-            <select className="pt-fld w-full" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
-              <option value="">Select an outlet</option>
-              {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-            </select>
-          </label>
+            <PtPicker label="Outlet" placeholder="Select an outlet" value={outletId} onChange={setOutletId} options={outlets.map((o) => ({ value: o.id, label: o.name }))} />
+          </div>
         ) : null}
-        <label className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <span className={lbl}>Department</span>
-          <select className="pt-fld w-full" value={dept} onChange={(e) => setDept(e.target.value as DepartmentId)}>
-            <option value="">Select a department</option>
-            {DEPARTMENT_ORDER.map((d) => <option key={d} value={d}>{DEPARTMENT_LABEL[d]}</option>)}
-          </select>
-        </label>
+          <PtPicker label="Department" placeholder="Select a department" value={dept} onChange={(v) => setDept(v as DepartmentId)} options={DEPARTMENT_ORDER.map((d) => ({ value: d, label: DEPARTMENT_LABEL[d] }))} />
+        </div>
         <label className="flex flex-col gap-1.5">
           <span className={lbl}>Desired start date</span>
           <input className="pt-fld w-full" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <span className={lbl}>Reason</span>
-          <select className="pt-fld w-full" value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option value="">{reasons.status === "loading" ? "Loading…" : "Select a reason"}</option>
-            {(reasons.data ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
-          </select>
-        </label>
+          <PtPicker label="Reason" placeholder={reasons.status === "loading" ? "Loading…" : "Select a reason"} disabled={reasons.status === "loading"} value={reason} onChange={setReason} options={(reasons.data ?? []).map((o) => ({ value: o, label: o }))} />
+        </div>
         <label className="flex flex-col gap-1.5">
           <span className={lbl}>Notes <span className="font-medium text-(--pt-muted)">(optional)</span></span>
           <textarea className="pt-fld h-auto! min-h-[96px] w-full py-3! leading-[1.45]" maxLength={500} placeholder="Shift pattern, skills you value" value={notes} onChange={(e) => setNotes(e.target.value)} />

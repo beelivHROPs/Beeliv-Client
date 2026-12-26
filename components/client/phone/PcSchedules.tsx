@@ -6,6 +6,7 @@
  * colour bar, time, staff count and a filled / open chip. Tapping a shift opens it as its own page (no drawers on
  * phones): who is assigned and any open position Beeliv is filling. Read-only: schedules are prepared by Beeliv.
  */
+import { PtPicker } from "@/components/talent-phone/PtSheets";
 import Link from "next/link";
 import { useState } from "react";
 import { PtBell, PtChip, PtIcon } from "@/components/talent-phone/kit";
@@ -72,14 +73,7 @@ export function PcSchedules({
             <button type="button" aria-pressed={view === "month"} onClick={() => onView("month")}>Month</button>
           </div>
           {outlets && outlets.length > 1 ? (
-            <label className="pt-pill relative inline-flex max-w-[45%] items-center">
-              <span className="sr-only">Outlet</span>
-              <span className="truncate">{outletId === ALL ? "All outlets" : (outlets.find((o) => o.id === outletId)?.name ?? "Outlet")} ▾</span>
-              <select value={outletId} onChange={(e) => onOutlet(e.target.value)} className="absolute inset-0 opacity-0">
-                <option value={ALL}>All outlets</option>
-                {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </label>
+            <PtPicker pill label="Outlet" className="max-w-[45%]" value={outletId} onChange={onOutlet} options={[{ value: ALL, label: "All outlets" }, ...outlets.map((o) => ({ value: o.id, label: o.name }))]} />
           ) : null}
         </div>
 

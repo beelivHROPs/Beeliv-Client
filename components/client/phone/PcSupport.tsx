@@ -6,6 +6,7 @@
  * bubbles and a reply box pinned at the bottom. Uses the same connection as the chat panel (ClientSupportChat), so live
  * reads and writes real messages and localhost shows the one in-memory example. Only real fields: no made-up reply times.
  */
+import { PtPicker } from "@/components/talent-phone/PtSheets";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { PtBell, PtChip, PtIcon, type PtTone } from "@/components/talent-phone/kit";
@@ -41,9 +42,10 @@ const CHIP: Record<ChatStatus, { tone: PtTone; label: string }> = {
 };
 const bubble = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z" /></svg>;
 
-export function PcSupport() {
+export function PcSupport({ initialReason }: { initialReason?: string } = {}) {
   const adapter = useClientChatAdapter();
-  const [view, setView] = useState<View>({ kind: "home" });
+  // ?reason=<topic> (e.g. "Ask Beeliv to change access") opens a new message with that topic chosen.
+  const [view, setView] = useState<View>(initialReason ? { kind: "new" } : { kind: "home" });
   const [items, setItems] = useState<ChatSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -64,7 +66,7 @@ export function PcSupport() {
     setView({ kind: "home" });
     void load();
   };
-  if (view.kind === "new") return <NewMessage topics={adapter.topics} minLength={adapter.minLength} onBack={home} onSent={async (topic, body) => {
+  if (view.kind === "new") return <NewMessage initialTopic={initialReason} topics={adapter.topics} minLength={adapter.minLength} onBack={home} onSent={async (topic, body) => {
     const made = await adapter.create(topic, body);
     const list = await adapter.list().catch(() => null);
     if (list) setItems(list);
@@ -167,8 +169,8 @@ function Faq() {
 }
 
 /** A new message: pick a topic, write, send. Then it opens as a conversation. */
-function NewMessage({ topics, minLength, onBack, onSent }: { topics: readonly string[]; minLength: number; onBack: () => void; onSent: (topic: string, body: string) => Promise<void> }) {
-  const [topic, setTopic] = useState("");
+function NewMessage({ initialTopic, topics, minLength, onBack, onSent }: { initialTopic?: string; topics: readonly string[]; minLength: number; onBack: () => void; onSent: (topic: string, body: string) => Promise<void> }) {
+  const [topic, setTopic] = useState(initialTopic ?? "");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const ok = topic && body.trim().length >= minLength;
@@ -191,13 +193,10 @@ function NewMessage({ topics, minLength, onBack, onSent }: { topics: readonly st
         <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 16 }}>
-        <label className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <span className="text-[14px] font-bold text-[#4a434c]">Topic</span>
-          <select className="pt-fld" value={topic} onChange={(e) => setTopic(e.target.value)} required>
-            <option value="" disabled>Choose a topic</option>
-            {topics.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
+          <PtPicker label="Topic" placeholder="Choose a topic" value={topic} onChange={setTopic} options={topics.map((t) => ({ value: t, label: t }))} />
+        </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-[14px] font-bold text-[#4a434c]">Message</span>
           <textarea className="pt-fld h-[150px]! py-3! leading-[1.45]" maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Tell Beeliv what you need" />
