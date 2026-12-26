@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AnalyticsBody } from "@/components/client/analytics/AnalyticsBody";
+import { AnalyticsPage } from "@/components/client/analytics/AnalyticsPage";
 
 export const metadata: Metadata = { title: "Analytics" };
 
 export default function ClientAnalyticsPage() {
-  // AnalyticsBody reads ?family=&department=... via useSearchParams, which needs a Suspense boundary.
+  // AnalyticsBody (and the phone pages) read ?family=&department=... via useSearchParams, which needs a Suspense boundary.
   return (
     <Suspense fallback={null}>
-      <AnalyticsBody />
+      <AnalyticsPage />
     </Suspense>
   );
 }
