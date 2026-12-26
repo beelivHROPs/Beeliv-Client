@@ -14,6 +14,7 @@ import { CLIENT_SUPPORT_TOPICS } from "./ClientSupportChat";
 import { AnalyticsPanel, ChartErrorState, ChartSkeleton } from "../charts";
 import { ClientAvatar } from "../ClientAvatar";
 import { useClientLive } from "../ClientLiveBoot";
+import { PcSupport } from "../phone/PcSupport";
 
 /**
  * Client Support (brief section 30): personal to Beeliv, not a generic FAQ. Messages now live in the chat panel
@@ -25,13 +26,18 @@ export function SupportBody({ initialReason }: { initialReason?: string }) {
     if (initialReason && (CLIENT_SUPPORT_TOPICS as readonly string[]).includes(initialReason)) supportChat.openNew(initialReason);
   }, [initialReason]);
   return (
-    <div>
+    <>
+    <div className="min-[768px]:hidden">
+      <PcSupport />
+    </div>
+    <div className="max-[767px]:hidden">
       <PageHeading title="Support" subtitle="Reach your Beeliv team, or find a quick answer." />
       <div className="flex max-w-[620px] flex-col gap-4 min-[1101px]:gap-5">
         <TeamCard />
         <Faq />
       </div>
     </div>
+    </>
   );
 }
 
