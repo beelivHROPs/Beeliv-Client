@@ -437,8 +437,62 @@ html[data-staff-theme="dark"] .pt-staff-sheet section[aria-labelledby] { backgro
 
 /* Client app (Stage 3, artifact PC_* screens): same phone kit in Client wine, warm white page. */
 .client-theme { --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
-.client-theme .pt { --pt-bg: #ffffff; --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
+.client-theme .pt { --pt-bg: #f8f8fa; --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
 
-/* Lead 2026-12-26: on the Client's white phone pages the offset pill shadow read as a line under each pill. Even hairline instead. */
-html:not([data-client-theme="dark"]) .client-theme .pt .pt-pill:not([aria-pressed="true"]) { box-shadow: 0 0 0 1px rgba(28, 18, 40, 0.1); }
-html:not([data-client-theme="dark"]) .client-theme .pt .pt-pill[aria-pressed="true"] { box-shadow: none; }
+
+/* ==================================================================
+   Client dark mode on phones (lead 2026-12-26: dark mode switched only the skeletons). Same pattern as the Staff block
+   above, on the Client desktop dark layers: page #141013 < card #1e171b < raised #2a2126, hairlines #362a31, text
+   near-white, accent #e2a6c8, fills #8a3d68. Phones only (pt- classes), so desktop is untouched.
+   ================================================================== */
+html[data-client-theme="dark"] .client-theme .pt {
+  --pt-bg: #141013; --pt-ink: #f4eef1; --pt-ink-2: #e0d4da; --pt-muted: #b3a3ac; --pt-soft: #9c8c95; --pt-line: #362a31;
+  --pt-violet: #e2a6c8; --pt-plum: #8a3d68; --pt-tint: #3a2230; --pt-lav: #33202b; --pt-lav2: #33202b; --pt-sand: #3a3020; --pt-gold: #e9d7a6;
+  --pt-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 26px -14px rgba(0, 0, 0, 0.6);
+  --pt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+  --sk-base: #2a2126; --sk-hi: rgba(255, 255, 255, 0.06);
+  color: var(--pt-ink);
+  color-scheme: dark;
+}
+html[data-client-theme="dark"] .client-theme :is(.pt-card, .pt-rb, .pt-pill:not([aria-pressed="true"]), [data-pt="card"]),
+html[data-client-theme="dark"] .client-theme .pt .pt-seg button[aria-pressed="true"] { background: #1e171b !important; color: var(--pt-ink); box-shadow: none; }
+html[data-client-theme="dark"] .client-theme .pt .pt-seg { background: #2a2126; }
+html[data-client-theme="dark"] .client-theme .pt .pt-seg button { color: #b3a3ac; }
+html[data-client-theme="dark"] .client-theme .pt .pt-seg button[aria-pressed="true"] { color: #f4eef1; }
+html[data-client-theme="dark"] .client-theme .pt .pt-pill[aria-pressed="true"] { background: #8a3d68; border-color: #8a3d68; color: #fff; }
+html[data-client-theme="dark"] .client-theme .pt :is(.pt-gbtn, .pt-fld) { background: #1e171b !important; border-color: #4a3a44 !important; color: #f4eef1 !important; }
+html[data-client-theme="dark"] .client-theme .pt .pt-pbtn { background: #8a3d68; color: #fff; box-shadow: none; }
+html[data-client-theme="dark"] .client-theme .pt .pt-row { color: var(--pt-ink); border-top-color: #362a31; }
+html[data-client-theme="dark"] .client-theme .pt .pt-kv { border-top-color: #362a31; }
+html[data-client-theme="dark"] .client-theme .pt .pt-switch { background: #4a3a44; }
+html[data-client-theme="dark"] .client-theme .pt .pt-switch[aria-checked="true"] { background: #8a3d68; }
+html[data-client-theme="dark"].client-app .pt-foot { background: rgba(20, 16, 19, 0.92); border-top-color: #362a31; }
+html[data-client-theme="dark"].client-app .pt-nav { background: rgba(30, 23, 27, 0.94); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 34px -16px rgba(0, 0, 0, 0.7); }
+html[data-client-theme="dark"].client-app .pt-ni { color: #b3a3ac !important; }
+html[data-client-theme="dark"].client-app .pt-ni.on { color: #f4eef1 !important; }
+html[data-client-theme="dark"].client-app .pt-ni.on::before { background: #4a2a3c; }
+html[data-client-theme="dark"].client-app .pt-ctr { background: #8a3d68; box-shadow: 0 0 0 5px rgba(30, 23, 27, 0.94), 0 12px 24px -8px #000; }
+html[data-client-theme="dark"].client-app .pt-ni > .pt-count { box-shadow: 0 0 0 2px #1e171b; }
+html[data-client-theme="dark"].client-app .pt-chip.ok { color: #9ff0bf; background: #123d27; }
+html[data-client-theme="dark"].client-app .pt-chip.wn { color: #ffe08a; background: #4a3708; }
+html[data-client-theme="dark"].client-app .pt-chip.ro { color: #ffb3bd; background: #4d1420; }
+html[data-client-theme="dark"].client-app .pt-chip.in { color: #f2c9df; background: #4a2a3c; }
+html[data-client-theme="dark"].client-app .pt-chip.mu { color: #ddd2d8; background: #362a31; }
+/* Hard-coded light text and tints in the phone pages. */
+html[data-client-theme="dark"] .client-theme .pt :is([class*="text-[#1f1a20]"], [class*="text-(--ap-ink)"]) { color: #f4eef1 !important; }
+html[data-client-theme="dark"] .client-theme .pt :is([class*="text-[#3f3a48]"], [class*="text-[#4a434c]"], [class*="text-(--ap-ink-2)"]) { color: #e0d4da !important; }
+html[data-client-theme="dark"] .client-theme .pt :is([class*="text-[#625a64]"], [class*="text-[#7a727c]"], [class*="text-(--ap-muted)"]) { color: #b3a3ac !important; }
+html[data-client-theme="dark"] .client-theme .pt :is([class*="text-[#6f294f]"], [class*="text-[#4a1834]"]):not([class*="bg-white"]) { color: #e2a6c8 !important; }
+html[data-client-theme="dark"] .client-theme .pt :is([class*="bg-[#f8eef3]"], [class*="bg-[#f3e2eb]"], [class*="bg-[#efecf1]"], [class*="bg-[#f7f5f8]"], [class*="bg-[#efdde7]"]) { background-color: #2a2126 !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#dcf1e4]"] { background-color: #123d27 !important; color: #9ff0bf !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#f5ecd8]"] { background-color: #3a2a1a !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#ffe1e5]"] { background-color: #4d1420 !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="text-[#7a5d1e]"] { color: #e9d7a6 !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="text-[#b4233c]"], html[data-client-theme="dark"] .client-theme .pt [class*="text-[#8a0f1e]"] { color: #ffb3bd !important; }
+/* Wine hero cards keep their colour; their white buttons stay white with wine text. */
+html[data-client-theme="dark"] .client-theme .pt [class~="bg-white"] { background-color: #ffffff !important; color: #6f294f !important; }
+/* The pastel count tiles stay pastel in dark mode, so their labels stay dark. */
+html[data-client-theme="dark"] .client-theme .pt [class*="rounded-2xl px-2.5 py-3 text-center"] span { color: #3f3a48 !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="rounded-2xl px-2.5 py-3 text-center"] { --pt-violet: #6f294f; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; --pt-tint: #efdde7; --pt-sand: #f5ecd8; }
+html[data-client-theme="dark"] .client-theme .pt .pt-search { background: #1e171b; border-color: #4a3a44; color: #b3a3ac; }
+html[data-client-theme="dark"] .client-theme .pt .pt-search input { color: #f4eef1; }
