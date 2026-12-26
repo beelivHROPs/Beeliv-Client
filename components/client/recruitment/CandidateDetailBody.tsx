@@ -21,6 +21,7 @@ import { BackRow, PageError, PageSkeleton } from "./states";
 import { StickyActionBar } from "@/components/shared/mobile/StickyActionBar";
 import { ClientDocumentActions } from "../compliance/DocumentActions";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { PcCandidate } from "../phone/PcCandidate";
 
 const BACK = (
   <BackRow>
@@ -65,7 +66,11 @@ export function CandidateDetailBody({ id }: { id: string }) {
 
   const outletName = outlet.outlets.find((o) => o.id === data.outletId)?.name ?? "";
   return (
-    <div>
+    <>
+    <div className="min-[768px]:hidden">
+      <PcCandidate data={data} outletName={outlet.outlets.length > 1 ? outletName : ""} />
+    </div>
+    <div className="max-[767px]:hidden">
       {BACK}
       <div className="flex flex-col gap-4 min-[768px]:gap-5">
         <header className="ap-card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[20px] p-5 min-[640px]:flex min-[640px]:flex-wrap min-[640px]:gap-4 min-[768px]:p-6 [&>*:nth-child(n+3)]:col-span-2 [&>*:nth-child(n+3)]:justify-self-start min-[640px]:[&>*:nth-child(n+3)]:col-auto">
@@ -129,6 +134,7 @@ export function CandidateDetailBody({ id }: { id: string }) {
       <span data-bv-detail="" hidden />
       <StickyActionBar label={data.feedback ? "Change your feedback" : "Give feedback"} onClick={() => document.getElementById("feedback")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
     </div>
+    </>
   );
 }
 

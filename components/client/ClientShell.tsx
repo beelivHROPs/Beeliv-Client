@@ -47,6 +47,7 @@ import { ALL_SCOPE, scopeLabel, syncSession, useOutletState } from "@/lib/client
 import { setClientDark, useClientDark } from "@/lib/client/theme";
 import type { BeelivTeam, ClientSession } from "@/lib/client/types";
 import "./overview/calm.css";
+import "./confirm-client.css";
 import { topbarCircle, TopbarLink } from "@/components/shared/mobile/TopbarButton";
 import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
@@ -61,6 +62,29 @@ import { CLIENT_NAV, CLIENT_NOTIFICATIONS_HREF, CLIENT_SETTINGS, isNavActive, MO
 import { PilotNotice } from "@/components/shared/PilotNotice";
 import { usePilotMenu } from "@/lib/pilot/context";
 import { pilotFilter } from "@/lib/pilot/menu";
+
+import { PtBellHrefContext, PtNav, PtUnreadContext, useIsPhone } from "@/components/talent-phone/kit";
+
+/** Stage 3 phone pages rebuilt from the artifact (PC_*): they draw their own top bar inside the pt frame. */
+const PC_PAGE = /^\/client(\/more|\/workforce|\/workforce\/[^/]+|\/attendance|\/attendance\/code|\/compliance|\/recruitment|\/recruitment\/[^/]+|\/notifications)?$/;
+
+/** Stage 3 phone bar (artifact PC_* ".nav.fnav"): Overview, Workforce, raised Attendance, Recruitment, More. */
+function PcNav({ pathname, moreActive, counts }: { pathname: string; moreActive: boolean; counts: Record<string, number> }) {
+  const icon = (d: React.ReactNode, sw = 2) => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+  );
+  return (
+    <PtNav
+      items={[
+        { key: "home", label: "Overview", icon: icon(<><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></>), href: "/client", active: pathname === "/client" },
+        { key: "workforce", label: "Workforce", icon: icon(<><circle cx="9" cy="9" r="3" /><path d="M3 19c.8-3.5 3.2-5 6-5s5.2 1.5 6 5" /><circle cx="17" cy="9" r="2.5" /></>), href: "/client/workforce", active: isNavActive(pathname, "/client/workforce") },
+        { key: "attendance", label: "Attendance", icon: icon(<><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>, 2.2), href: "/client/attendance", active: isNavActive(pathname, "/client/attendance"), center: true, ariaLabel: "Attendance" },
+        { key: "recruitment", label: "Recruitment", icon: icon(<><rect x="4" y="7" width="16" height="12" rx="2" /><path d="M9 7V5h6v2" /></>), href: "/client/recruitment", active: isNavActive(pathname, "/client/recruitment"), count: counts["/client/recruitment"] ?? 0 },
+        { key: "more", label: "More", icon: icon(<path d="M5 7h14M5 12h14M5 17h14" />), href: "/client/more", active: pathname === "/client/more" || moreActive },
+      ]}
+    />
+  );
+}
 
 export const CLIENT_THEME = `applicant-shell client-theme ${newsreader.variable}`;
 const THEME = CLIENT_THEME;
@@ -85,6 +109,11 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
   const counts: Record<string, number> = { "/client/recruitment": rec?.awaitingFeedback ?? 0 };
   const moreActive = MORE_ROUTES.some((href) => isNavActive(pathname, href));
   const gate = session && session.accountState !== "active" ? session.accountState : null;
+  const phone = useIsPhone();
+  const ptRoute = PC_PAGE.test(pathname);
+  const ptPage = phone === true && ptRoute && !gate;
+  // Before the phone check settles (first load), a phone-frame route hides the old top bar and padding on phone widths.
+  const settling = phone === null && ptRoute && !gate;
 
   // Sounds (Client app): a new unread notification clinks; a request update or a new candidate is a wood block.
   // Never on first load. Each also shows the bell badge, so sound is never the only cue.
@@ -120,13 +149,25 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
 
         <div className="relative min-w-0">
           <DesktopTopbar unread={unread} items={bellItems} onOpenNote={openNote} session={session} />
-          {gate ? null : <MobileTopbar unread={unread} pathname={pathname} session={session} />}
-
-          <main id="applicant-view" tabIndex={-1} className="relative mx-auto max-w-[1360px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20 min-[1600px]:max-w-none">
-            {/* .calm-client = the calm cream look + phone layout for every Client screen (components/client/overview/calm.css). */}
-            <div className="calm-client" data-inner={pathname !== "/client" ? "" : undefined} data-detail={/^\/client\/((workforce|recruitment|requests)\/[^/]+|analytics)/.test(pathname) ? "" : undefined}>
-              {gate ? <ClientGate state={gate} /> : (<><PilotNotice />{children}</>)}
+          {gate || ptPage ? null : settling ? (
+            <div className="contents max-[767px]:hidden">
+              <MobileTopbar unread={unread} pathname={pathname} session={session} />
             </div>
+          ) : <MobileTopbar unread={unread} pathname={pathname} session={session} />}
+
+          <main id="applicant-view" tabIndex={-1} className={ptPage ? "relative" : settling ? "relative min-[768px]:mx-auto min-[768px]:max-w-[1360px] min-[768px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20 min-[1600px]:max-w-none" : "relative mx-auto max-w-[1360px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20 min-[1600px]:max-w-none"}>
+            <PtBellHrefContext.Provider value={CLIENT_NOTIFICATIONS_HREF}>
+              <PtUnreadContext.Provider value={unread}>
+                {ptPage ? (
+                  <><PilotNotice />{children}</>
+                ) : (
+                  /* .calm-client = the calm cream look + phone layout for every Client screen (components/client/overview/calm.css). */
+                  <div className="calm-client" data-inner={pathname !== "/client" ? "" : undefined} data-detail={/^\/client\/((workforce|recruitment|requests)\/[^/]+|analytics)/.test(pathname) ? "" : undefined}>
+                    {gate ? <ClientGate state={gate} /> : (<><PilotNotice />{children}</>)}
+                  </div>
+                )}
+              </PtUnreadContext.Provider>
+            </PtBellHrefContext.Provider>
           </main>
         </div>
 
@@ -137,12 +178,23 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts} session={session} outletName={scopeLabel(outlet.scope, outlet)} />}
+        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && phone ? <PcNav pathname={pathname} moreActive={moreActive} counts={counts} /> : null}
+        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && !phone && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts} session={session} outletName={scopeLabel(outlet.scope, outlet)} />}
         {/* Support chat: corner button on every page, panel, folded bar (components/shared/support-chat). */}
-        {!gate && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
+        {!gate && !ptPage && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
       </div>
     </MotionRoot>
+  );
+}
+
+/** DEV ONLY (localhost): the prototype switch at the bottom of the phone More page (it used to sit in the More sheet). */
+export function PhoneDevTools() {
+  if (!SHOW_PROTOTYPE_CONTROLS) return null;
+  return (
+    <div className="pt-card px-4 py-3">
+      <ModeSwitcher compact />
+    </div>
   );
 }
 

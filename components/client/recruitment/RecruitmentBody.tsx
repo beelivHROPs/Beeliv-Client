@@ -19,6 +19,7 @@ import { AnalyticsPanel, ChartEmptyState } from "../charts";
 import { FeedbackChip, POSITION_STATE_TONE } from "./meta";
 import { PageError, PageSkeleton } from "./states";
 import { CANDIDATE_FILTERS, type CandidateFilter } from "./filters";
+import { PcRecruitment } from "../phone/PcRecruitment";
 
 const LABEL: Record<CandidateFilter, string> = {
   all: "All",
@@ -74,8 +75,16 @@ export function RecruitmentBody({ initialFilter }: { initialFilter: CandidateFil
   const nothing = positions.length === 0 && list.length === 0;
   const count = (f: CandidateFilter) => list.filter((c) => matches(c, f)).length;
 
+  const setUrlFilter = (f: CandidateFilter) => {
+    setFilter(f);
+    window.history.replaceState(null, "", f === "all" ? "/client/recruitment" : `/client/recruitment?status=${f}`);
+  };
   return (
-    <div>
+    <>
+    <div className="min-[768px]:hidden">
+      <PcRecruitment list={list} openRoles={summary.data?.openPositions ?? 0} filter={filter === "all" ? "awaiting-feedback" : filter} onFilter={setUrlFilter} outletName={(id) => (showOutlet ? outletName(id) : "")} />
+    </div>
+    <div className="max-[767px]:hidden">
       <PageHeading
         title="Recruitment / Candidates"
         subtitle="Candidates Beeliv has submitted for your review, and how your hiring is progressing."
@@ -214,5 +223,6 @@ export function RecruitmentBody({ initialFilter }: { initialFilter: CandidateFil
         </div>
       )}
     </div>
+    </>
   );
 }

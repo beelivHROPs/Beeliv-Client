@@ -18,6 +18,7 @@ import { AnalyticsPanel, ChartEmptyState, ChartRestrictedState } from "../charts
 import { PageError, PageSkeleton } from "../recruitment/states";
 import { ClientDocumentActions } from "./DocumentActions";
 import { COMPLIANCE_FILTERS, type ComplianceFilter } from "./filters";
+import { PcCompliance } from "../phone/PcCompliance";
 
 const STATE: { key: ComplianceState; label: string; color: string; tone: ChipTone }[] = [
   { key: "complete", label: "Complete", color: "var(--ap-ok)", tone: "ok" },
@@ -107,7 +108,11 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
   };
 
   return (
-    <div>
+    <>
+    <div className="min-[768px]:hidden">
+      <PcCompliance items={list} counts={{ complete: data.complete, expiring: data.expiringSoon, outstanding: data.outstanding }} filter={filter} onFilter={pick} outletName={(id) => (showOutlet ? (outlet.outlets.find((o) => o.id === id)?.name ?? "") : "")} />
+    </div>
+    <div className="max-[767px]:hidden">
       {head}
       <div className="flex flex-col gap-4 min-[768px]:gap-5">
         <div className="max-[767px]:hidden">
@@ -211,5 +216,6 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
         </AnalyticsPanel>
       </div>
     </div>
+    </>
   );
 }

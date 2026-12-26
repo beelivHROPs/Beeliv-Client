@@ -16,6 +16,7 @@ import { AnalyticsPanel } from "../charts";
 import { ClientDocumentActions } from "../compliance/DocumentActions";
 import { useClientLive } from "../ClientLiveBoot";
 import { StaffPayrollPanel } from "../payroll/StaffPayrollPanel";
+import { PcStaff } from "../phone/PcStaff";
 
 const COMPLIANCE_LABEL: Record<ComplianceState, string> = { complete: "Complete", outstanding: "Outstanding", "update-required": "Update required", expiring: "Expiring soon" };
 const COMPLIANCE_TONE: Record<ComplianceState, ChipTone> = { complete: "ok", outstanding: "bad", "update-required": "warn", expiring: "warn" };
@@ -117,7 +118,11 @@ export function StaffDetailBody({ id }: { id: string }) {
   ];
 
   return (
-    <div>
+    <>
+    <div className="min-[768px]:hidden">
+      <PcStaff data={data} />
+    </div>
+    <div className="max-[767px]:hidden">
       {BACK}
       <div className="flex flex-col gap-4 min-[768px]:gap-5">
         <header className="ap-card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[20px] p-5 min-[640px]:flex min-[640px]:flex-wrap min-[640px]:gap-4 min-[768px]:p-6 [&>*:nth-child(n+3)]:col-span-2 [&>*:nth-child(n+3)]:justify-self-start min-[640px]:[&>*:nth-child(n+3)]:col-auto">
@@ -260,5 +265,6 @@ export function StaffDetailBody({ id }: { id: string }) {
       <span data-bv-detail="" hidden />
       <StickyActionBar label={`Contact Beeliv about ${firstName}`} href="/client/support?reason=Staff%20concern" />
     </div>
+    </>
   );
 }
