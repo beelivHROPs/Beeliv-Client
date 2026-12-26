@@ -487,6 +487,11 @@ html[data-client-theme="dark"] .client-theme .pt :is([class*="bg-[#f8eef3]"], [c
 html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#dcf1e4]"] { background-color: #123d27 !important; color: #9ff0bf !important; }
 html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#f5ecd8]"] { background-color: #3a2a1a !important; }
 html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#ffe1e5]"] { background-color: #4d1420 !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#e0edf7]"] { background-color: #16314a !important; }
+html[data-client-theme="dark"] .client-theme .pt [class*="bg-[#ebe6f7]"] { background-color: #2c2649 !important; color: #c9bdf5 !important; }
+html[data-client-theme="dark"] .client-theme .pt .pc-track { background-color: #2a2126 !important; }
+html[data-client-theme="dark"] .client-theme .pt .pc-bar:not([data-on]) { background: #1f4a33 !important; }
+html[data-client-theme="dark"] .client-theme .pt .pc-tile b { color: #f4eef1 !important; }
 html[data-client-theme="dark"] .client-theme .pt [class*="text-[#7a5d1e]"] { color: #e9d7a6 !important; }
 html[data-client-theme="dark"] .client-theme .pt [class*="text-[#b4233c]"], html[data-client-theme="dark"] .client-theme .pt [class*="text-[#8a0f1e]"] { color: #ffb3bd !important; }
 /* Wine hero cards keep their colour; their white buttons stay white with wine text. */
