@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, CircleHelp, Eye, LogOut, Moon, FileText, LockKeyhole, MapPin, Bell, Settings, UserRound, type LucideIcon } from "@/components/applicant/icons";
+import { CircleHelp, Eye, FileText, LockKeyhole, MapPin, Bell, Settings, UserRound, type LucideIcon } from "@/components/applicant/icons";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
 import { PageHeading } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
@@ -9,9 +9,7 @@ import { scrollToSection } from "@/lib/applicant/settings";
 import { useSearchParams } from "next/navigation";
 import { useIsPhone } from "@/components/applicant/motion";
 import { useClientSession, useOnboarding } from "@/lib/client/hooks";
-import { setClientDark, useClientDark } from "@/lib/client/theme";
-import { displayName } from "@/lib/client/format";
-import { ClientAvatar } from "./ClientAvatar";
+import { PcSettings } from "./phone/PcSettings";
 import { useSignOut } from "./ClientShell";
 import { AccessSection, AppearanceSection, HelpSection, NotificationsSection, PrivacySection, ProfileSection, SecuritySection, WorkspaceSection } from "./settings/sections";
 
@@ -44,15 +42,10 @@ export function SettingsBody() {
   const [active, setActive] = useState(SECTIONS[0][0]);
   const ready = Boolean(ob.data && session.data);
   const phone = useIsPhone();
-  const dark = useClientDark();
-  // Phones show a grouped menu, then ONE section per screen (?section=s-profile). Pushed to history so Back returns to the menu.
+  // Phones show the PcSettings menu, then ONE section per page (?section=s-profile). Pushed to history so Back returns to the menu.
   const sp = useSearchParams();
   const rawSection = sp.get("section");
   const phoneSection = SECTIONS.find(([id]) => id === rawSection)?.[0] ?? null;
-  const openSection = (id: string) => {
-    window.history.pushState(null, "", `/client/settings?section=${id}`);
-    window.scrollTo({ top: 0 });
-  };
 
   // Highlight the section currently in view.
   useEffect(() => {
@@ -106,73 +99,7 @@ export function SettingsBody() {
     "s-help": <HelpSection team={s.team} />,
   };
 
-  if (phone) {
-    if (phoneSection) {
-      const label = SECTIONS.find(([id]) => id === phoneSection)?.[1] ?? "Settings";
-      return (
-        <div>
-          <h1 className="mb-3 text-[22px] font-bold text-(--ap-ink)">{label}</h1>
-          {sections[phoneSection]}
-        </div>
-      );
-    }
-    const GROUPS: { title: string; ids: string[] }[] = [
-      { title: "Account", ids: ["s-profile", "s-security", "s-notif"] },
-      { title: "Workspace", ids: ["s-workspace", "s-access"] },
-      { title: "Help and legal", ids: ["s-privacy", "s-help"] },
-    ];
-    const rowCls = "flex min-h-14 w-full items-center gap-3 border-t border-(--ap-line-2) px-3.5 text-left text-[15px] font-semibold text-(--ap-ink) first:border-t-0";
-    return (
-      <div className="flex flex-col gap-5">
-        <h1 className="sr-only">Settings</h1>
-        <div className="flex items-center gap-3">
-          <ClientAvatar name={`${s.user.firstName} ${s.user.lastName}`} photoUrl={s.user.avatarUrl} size={48} />
-          <span className="min-w-0 leading-tight">
-            <b className="block text-[17px] text-(--ap-ink)">{displayName(s.user)}</b>
-            <span className="block text-[13px] text-(--ap-muted)">{s.clientName}</span>
-          </span>
-        </div>
-        {GROUPS.map((g) => (
-          <section key={g.title} aria-label={g.title}>
-            <h2 className="mb-1.5 px-1 text-[12px] font-bold tracking-[.08em] text-(--ap-muted) uppercase">{g.title}</h2>
-            <div className="cc-group">
-              {g.ids.map((id) => {
-                const [, label, Icon] = SECTIONS.find(([x]) => x === id)!;
-                return (
-                  <button key={id} type="button" onClick={() => openSection(id)} className={rowCls}>
-                    <Icon className="size-5 shrink-0 text-(--ap-muted)" aria-hidden="true" />
-                    <span className="flex-1">{label}</span>
-                    <ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-        <section aria-label="Appearance">
-          <h2 className="mb-1.5 px-1 text-[12px] font-bold tracking-[.08em] text-(--ap-muted) uppercase">Appearance</h2>
-          <div className="cc-group">
-            <div className={rowCls}>
-              <Moon className="size-5 shrink-0 text-(--ap-muted)" aria-hidden="true" />
-              <span className="flex-1">Dark mode</span>
-              <button type="button" role="switch" aria-checked={dark} aria-label="Dark mode" onClick={() => setClientDark(!dark)} className="ap-switch shrink-0" />
-            </div>
-            <button type="button" onClick={() => openSection("s-appearance")} className={rowCls}>
-              <Eye className="size-5 shrink-0 text-(--ap-muted)" aria-hidden="true" />
-              <span className="flex-1">Display settings</span>
-              <ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
-        <div className="cc-group">
-          <button type="button" onClick={() => void signOut()} className={`${rowCls} text-(--ap-muted)`}>
-            <LogOut className="size-5 shrink-0" aria-hidden="true" />
-            <span className="flex-1">Sign out</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (phone) return <PcSettings section={phoneSection} session={s} details={o.details} prefs={o.notifications} agreements={o.agreements} onSignOut={() => void signOut()} />;
 
   return (
     <div>

@@ -238,8 +238,8 @@ function LiveSecuritySection({ onSignOut }: { onSignOut: () => void }) {
 
 /* ------------------------------------------------------- 3 Notifications */
 
-type PrefRow = { key: NotificationPrefKey; label: string; detail: string; /** Catalogue event: a required one shows "Always sent" instead of a switch. */ event?: EventCode };
-const GROUPS: { title: string; rows: PrefRow[] }[] = [
+export type PrefRow = { key: NotificationPrefKey; label: string; detail: string; /** Catalogue event: a required one shows "Always sent" instead of a switch. */ event?: EventCode };
+export const GROUPS: { title: string; rows: PrefRow[] }[] = [
   {
     title: "Recruitment & candidates",
     rows: [
@@ -267,7 +267,7 @@ const GROUPS: { title: string; rows: PrefRow[] }[] = [
   { title: "Payroll", rows: [{ key: "payroll", label: "Payroll schedule available", detail: "Upcoming payroll schedule dates." }] },
   { title: "Beeliv", rows: [{ key: "announcements", label: "Service announcements", detail: "News and changes to Beeliv services." }] },
 ];
-const DELIVERY: PrefRow[] = [
+export const DELIVERY: PrefRow[] = [
   { key: "channelInApp", label: "In-app", detail: "Shown in your Beeliv Client notifications." },
   { key: "channelEmail", label: "Email", detail: "Sent to your sign-in email. Email is Beeliv's only outside channel: no SMS or WhatsApp." },
 ];
@@ -315,7 +315,7 @@ export function NotificationsSection({ prefs: initial }: { prefs: NotificationPr
 
 /* ------------------------------------------------------------ 4 Workspace */
 
-const RANGE_OPTIONS: { value: DefaultRange; label: string }[] = [
+export const RANGE_OPTIONS: { value: DefaultRange; label: string }[] = [
   { value: "7d", label: "Last 7 days" },
   { value: "30d", label: "Last 30 days" },
 ];

@@ -98,3 +98,32 @@ export function PtFiltersSheet({ open, onClose, groups, onReset, resultCount, no
     </PtSheet>
   );
 }
+
+/**
+ * A picker field for phone pages (the Admin PaPicker): looks like a form field (or a pill), opens the Beeliv sheet of
+ * choices. Use it instead of a native <select>, which opens the phone's own picker in the browser's colours.
+ */
+export function PtPicker({ label, value, options, onChange, placeholder, id, pill = false, disabled = false, className = "" }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; placeholder?: string; id?: string; pill?: boolean; disabled?: boolean; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value)?.label;
+  const chev = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none opacity-70"><path d="M6 9l6 6 6-6" /></svg>;
+  return (
+    <>
+      <button
+        id={id}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-label={`${label}: ${current ?? placeholder ?? "not chosen"}`}
+        onClick={() => setOpen(true)}
+        className={`${pill ? "pt-pill inline-flex items-center gap-1.5" : "pt-fld flex w-full items-center justify-between gap-2 text-left"} disabled:opacity-50 ${className}`}
+      >
+        <span className={`min-w-0 truncate ${current ? "" : "text-(--pt-muted)"}`}>{current ?? placeholder ?? label}</span>
+        {chev}
+      </button>
+      <PtSheet title={label} open={open} onClose={() => setOpen(false)}>
+        {options.map((o) => <PtSheetRow key={o.value} title={o.label} selected={o.value === value} onClick={() => { onChange(o.value); setOpen(false); }} />)}
+      </PtSheet>
+    </>
+  );
+}

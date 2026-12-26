@@ -56,7 +56,7 @@ export async function uploadOwnPhoto(app: "admin" | "client", file: File): Promi
   await refreshOwnPhoto(app);
 }
 
-export function ProfilePhotoControl({ app, live, hasPhoto }: { app: "admin" | "client"; live: boolean; hasPhoto: boolean }) {
+export function ProfilePhotoControl({ app, live, hasPhoto, look = "buttons" }: { app: "admin" | "client"; live: boolean; hasPhoto: boolean; /** "link": quiet text links (phone profile pages). */ look?: "buttons" | "link" }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const fail = (title: string, description = "Please try again.") => toast.add({ type: "error", title, description });
@@ -105,9 +105,25 @@ export function ProfilePhotoControl({ app, live, hasPhoto }: { app: "admin" | "c
     }
   }
 
+  const pick = <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void choose(e.target.files?.[0])} />;
+  if (look === "link") {
+    return (
+      <div className="flex items-center justify-center gap-5">
+        {pick}
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="text-[14.5px] font-bold text-(--pt-violet) disabled:opacity-50">
+          {busy ? "Saving..." : hasPhoto ? "Change photo" : "Add photo"}
+        </button>
+        {hasPhoto ? (
+          <button type="button" disabled={busy} onClick={() => void remove()} className="text-[14.5px] font-bold text-[#b4233c] disabled:opacity-50">
+            Remove
+          </button>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void choose(e.target.files?.[0])} />
+      {pick}
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className="ap-btn ap-btn-s ap-btn-sm">
         {busy ? "Saving..." : hasPhoto ? "Change photo" : "Add photo"}
       </button>
