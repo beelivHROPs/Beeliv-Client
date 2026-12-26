@@ -496,3 +496,10 @@ html[data-client-theme="dark"] .client-theme .pt [class*="rounded-2xl px-2.5 py-
 html[data-client-theme="dark"] .client-theme .pt [class*="rounded-2xl px-2.5 py-3 text-center"] { --pt-violet: #6f294f; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; --pt-tint: #efdde7; --pt-sand: #f5ecd8; }
 html[data-client-theme="dark"] .client-theme .pt .pt-search { background: #1e171b; border-color: #4a3a44; color: #b3a3ac; }
 html[data-client-theme="dark"] .client-theme .pt .pt-search input { color: #f4eef1; }
+html[data-client-theme="dark"] .client-theme .pt .pc-lvl:not([data-on]) { background-color: #2a2126 !important; color: #f4eef1 !important; }
+html[data-client-theme="dark"] .client-theme .pt .pc-star-off { fill: #4a3a44; }
+/* Bottom sheets (pickers, rate): the panel is white in light mode only. */
+html[data-client-theme="dark"] .client-theme .pt-sheet { background: #1e171b; color: #f4eef1; }
+html[data-client-theme="dark"] .client-theme .pt-sheet-grab { background: #4a3a44; }
+html[data-client-theme="dark"] .client-theme .pt .pt-sheet-x { background: #2a2126; }
+html[data-client-theme="dark"] .client-theme .pt .pt-sheet-row { border-bottom-color: #362a31; }
