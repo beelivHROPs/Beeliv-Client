@@ -7,7 +7,8 @@ import { FilterTabs } from "@/components/applicant/FilterTabs";
 import { analyticsFamilyHref } from "@/lib/client/links";
 import { AnalyticsLink } from "../AnalyticsLink";
 import { PageHeading } from "@/components/applicant/primitives";
-import { Reveal } from "@/components/applicant/motion";
+import { Reveal, useIsPhone } from "@/components/applicant/motion";
+import { PcSchedules } from "../phone/PcSchedules";
 import { useSchedule } from "@/lib/client/hooks";
 import { addDays, dayMonth, fullDay, monthYear, parseDate, plural, startOfWeek, toISODate, todayISO } from "@/lib/client/format";
 import { useOutletState } from "@/lib/client/outlet";
@@ -52,8 +53,12 @@ export function ScheduleBody() {
 
   const week = startOfWeek(anchor);
   const grid = monthGrid(anchor);
-  const from = view === "day" ? anchor : view === "week" ? week : grid.gridStart;
-  const to = view === "day" ? anchor : view === "week" ? addDays(week, 6) : grid.gridEnd;
+  // Phones show Week (with its day strip) or Month; a desktop "day" link opens the week holding that day.
+  const phone = useIsPhone();
+  const phoneView: "week" | "month" = view === "month" ? "month" : "week";
+  const fetchView = phone ? phoneView : view;
+  const from = fetchView === "day" ? anchor : fetchView === "week" ? week : grid.gridStart;
+  const to = fetchView === "day" ? anchor : fetchView === "week" ? addDays(week, 6) : grid.gridEnd;
   const { data, status, retry } = useSchedule(from, to);
 
   const go = (patch: Record<string, string | undefined>) => url.set(patch);
@@ -79,6 +84,21 @@ export function ScheduleBody() {
 
   return (
     <>
+    <div className="min-[768px]:hidden">
+      <PcSchedules
+        shifts={shifts}
+        status={status}
+        view={phoneView}
+        anchor={anchor}
+        onView={(v) => go({ view: v === "week" ? "week" : "month" })}
+        onDate={setAnchor}
+        outlets={allOutlets ? outlet.outlets.map((o) => ({ id: o.id, name: o.name })) : null}
+        outletId={outletId}
+        onOutlet={(v) => go({ outlet: v === ALL ? undefined : v })}
+        showOutlet={allOutlets && outletId === ALL}
+      />
+    </div>
+    <div className="max-[767px]:hidden">
       <PageHeading title="Schedules" subtitle={`Shifts, times and the staff assigned to them at ${scopeName}.`} right={
           <>
             <span className="max-[767px]:hidden">
@@ -163,6 +183,7 @@ export function ScheduleBody() {
           {canEdit ? null : <>Need a change? </>}<Link href="/client/support" className="font-bold text-(--ap-violet) hover:text-(--ap-violet-2)">Contact your Beeliv team</Link>.
         </p>
       ) : null}
+    </div>
     </>
   );
 }
