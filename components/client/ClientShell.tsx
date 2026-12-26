@@ -66,7 +66,7 @@ import { pilotFilter } from "@/lib/pilot/menu";
 import { PtBellHrefContext, PtNav, PtUnreadContext, useIsPhone } from "@/components/talent-phone/kit";
 
 /** Stage 3 phone pages rebuilt from the artifact (PC_*): they draw their own top bar inside the pt frame. */
-const PC_PAGE = /^\/client(\/more|\/workforce|\/workforce\/[^/]+|\/attendance|\/attendance\/code|\/compliance|\/recruitment|\/recruitment\/[^/]+|\/notifications|\/requests|\/requests\/[^/]+|\/schedules|\/support|\/settings|\/payroll)?$/;
+const PC_PAGE = /^\/client(\/more|\/workforce|\/workforce\/[^/]+|\/attendance|\/attendance\/code|\/compliance|\/recruitment|\/recruitment\/[^/]+|\/notifications|\/requests|\/requests\/[^/]+|\/schedules|\/support|\/settings|\/payroll|\/search)?$/;
 
 /** Stage 3 phone bar (artifact PC_* ".nav.fnav"): Overview, Workforce, raised Attendance, Recruitment, More. */
 function PcNav({ pathname, moreActive, counts }: { pathname: string; moreActive: boolean; counts: Record<string, number> }) {
