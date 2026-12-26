@@ -14,10 +14,23 @@ import { dayMonth, timeAgo, weekday } from "@/lib/client/format";
 import { useClientSession } from "@/lib/client/hooks";
 import { errorMessage } from "@/lib/shared/error-messages";
 import type { ChatStatus, ChatSummary, ChatThread } from "@/lib/shared/support-chat";
-import { ClientAvatar } from "../ClientAvatar";
 import { FAQ } from "../support/SupportBody";
 import { useClientChatAdapter } from "../support/ClientSupportChat";
 import Link from "next/link";
+
+/** Photo, or the approved grey silhouette - never initials. */
+function Av({ src, size }: { src: string | null | undefined; size: number }) {
+  return (
+    <span className="pt-av" style={{ width: size, height: size }} aria-hidden="true">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a small signed photo link
+        <img src={src} alt="" />
+      ) : (
+        <svg viewBox="0 0 40 40" width={size} height={size}><circle cx="20" cy="16" r="7" fill="#fff" opacity=".92" /><path d="M6 40c1.5-8.5 7-12.5 14-12.5S32.5 31.5 34 40z" fill="#fff" opacity=".92" /></svg>
+      )}
+    </span>
+  );
+}
 
 type View = { kind: "home" } | { kind: "new" } | { kind: "thread"; c: ChatSummary };
 
@@ -111,7 +124,7 @@ function Contact() {
   if (!team) return null;
   return (
     <div className="flex items-center gap-3 rounded-[22px] bg-[#f8eef3] p-4">
-      <ClientAvatar name={team.name} photoUrl={team.photoUrl ?? null} size={56} />
+      <Av src={team.photoUrl} size={56} />
       <span className="min-w-0 flex-1">
         <span className="block text-[12px] font-bold tracking-[.06em] text-[#b59a5b] uppercase">Your Beeliv contact</span>
         <b className="mt-0.5 block truncate text-[17px]">{team.name}</b>
@@ -187,7 +200,7 @@ function NewMessage({ topics, minLength, onBack, onSent }: { topics: readonly st
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[14px] font-bold text-[#4a434c]">Message</span>
-          <textarea className="pt-fld h-auto! min-h-[140px] py-3! leading-[1.45]" maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Tell Beeliv what you need" />
+          <textarea className="pt-fld h-[150px]! py-3! leading-[1.45]" maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Tell Beeliv what you need" />
           <span className="text-[12.5px] text-(--pt-muted)">At least {minLength} characters. Beeliv replies here, and you get a notification.</span>
         </label>
       </div>
@@ -261,7 +274,7 @@ function Conversation({ c, load, send, onBack }: { c: ChatSummary; load: (id: st
               </div>
             ) : (
               <div key={m.id} className="flex max-w-[86%] items-end gap-2">
-                <ClientAvatar name={m.by} photoUrl={m.photoUrl} size={28} />
+                <Av src={m.photoUrl} size={28} />
                 <div className="rounded-[16px_16px_16px_4px] border border-[#ece6ee] bg-white px-3 py-2.5 text-[14.5px] leading-[1.4] whitespace-pre-wrap wrap-anywhere">
                   {m.body}
                   <div className="mt-1 text-[11.5px] text-(--pt-muted)">{m.by} · Beeliv · {timeAgo(m.at)}</div>
@@ -272,11 +285,13 @@ function Conversation({ c, load, send, onBack }: { c: ChatSummary; load: (id: st
         )}
         {thread?.closed ? <p className="m-0 text-center text-[13px] text-(--pt-muted)">Beeliv marked this as resolved. Write below to reopen it.</p> : null}
       </div>
-      <form className="pt-foot flex-row! items-center gap-2" onSubmit={(e) => void submit(e)}>
+      <form className="pt-foot" onSubmit={(e) => void submit(e)}>
+        <div className="flex items-center gap-2">
         <input className="pt-fld flex-1 rounded-[24px]!" aria-label="Write a message" placeholder="Write a message" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
         <button type="submit" aria-label="Send" disabled={busy || !text.trim()} className="flex size-12 flex-none items-center justify-center rounded-full bg-(--pt-violet) text-white disabled:opacity-50">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l16-7-6 16-3-6z" /></svg>
         </button>
+        </div>
       </form>
     </div>
   );
