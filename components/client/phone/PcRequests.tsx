@@ -12,6 +12,7 @@ import { useOutletScope, useOutletState } from "@/lib/client/outlet";
 import * as service from "@/lib/client/service";
 import type { DepartmentId, WorkforceRequest, WorkforceRequestStatus } from "@/lib/client/types";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { SENT_COLORS, SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
 
 /**
  * Phone Workforce requests, from the approved artifact screens PC_Requests, PC_Request, PC_RequestNew and
@@ -246,7 +247,7 @@ function PcRequestSent({ r, outlet, onBack }: { r: WorkforceRequest; outlet: str
   return (
     <div className="pt">
       <div className="flex min-h-[calc(100dvh-170px)] flex-col items-center justify-center gap-3 px-7 text-center">
-        <span className="flex size-[88px] items-center justify-center rounded-full bg-[#6f294f] text-white shadow-[0_0_0_10px_#f3e2eb]">{CHECK(40)}</span>
+        <SubmittedMark label="Request sent" colors={SENT_COLORS.wine} size={124} />
         <b className="mt-2.5 font-[family-name:var(--font-phone-serif)] text-[25px] font-semibold">Request sent to Beeliv</b>
         <span className="text-[15px] text-(--pt-muted)">{headcount(r.count, r.role)}{outlet ? ` for ${outlet}` : ""}. Beeliv HR will review it and keep you updated here.</span>
       </div>
