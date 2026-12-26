@@ -438,3 +438,7 @@ html[data-staff-theme="dark"] .pt-staff-sheet section[aria-labelledby] { backgro
 /* Client app (Stage 3, artifact PC_* screens): same phone kit in Client wine, warm white page. */
 .client-theme { --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
 .client-theme .pt { --pt-bg: #ffffff; --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
+
+/* Lead 2026-12-26: on the Client's white phone pages the offset pill shadow read as a line under each pill. Even hairline instead. */
+html:not([data-client-theme="dark"]) .client-theme .pt .pt-pill:not([aria-pressed="true"]) { box-shadow: 0 0 0 1px rgba(28, 18, 40, 0.1); }
+html:not([data-client-theme="dark"]) .client-theme .pt .pt-pill[aria-pressed="true"] { box-shadow: none; }
