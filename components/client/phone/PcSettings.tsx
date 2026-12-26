@@ -13,7 +13,7 @@ import { toast } from "@/components/ui/toast";
 import { AlwaysSent } from "@/components/shared/AlwaysSent";
 import { ProfilePhotoControl } from "@/components/shared/ProfilePhotoControl";
 import { PhoneInput } from "@/components/applicant/form-fields";
-import { SoundSettingsRows } from "@/components/admin/settings/SoundSettings";
+import { playAdminSound, previewRingtone, RINGTONE_OPTIONS, setSoundPrefs, SOUND_CATEGORIES, useSoundPrefs, type RingtoneChoice } from "@/lib/admin/sound";
 import { isRequired } from "@/lib/notifications/catalog";
 import { toggleSetting, useApplicantSettings } from "@/lib/applicant/settings";
 import { fullDate, maybeDate } from "@/lib/client/format";
@@ -336,12 +336,74 @@ function Appearance({ back }: { back: () => void }) {
             <button type="button" role="switch" aria-checked={settings.motion} aria-label="Reduce motion" className="pt-switch" onClick={() => toggleSetting("motion")} />
           </div>
         </div>
-        <div className="pt-card px-4 py-1">
-          <SoundSettingsRows />
-        </div>
-        <Hint>These are saved on this phone only.</Hint>
+        <PcSounds />
+        <Hint>These are saved on this phone only. Every sound also shows a message on screen.</Hint>
       </div>
     </div>
+  );
+}
+
+/** Interface sounds in the phone style: the same prefs as the desktop SoundSettingsRows (saved on this device). */
+const VOLUMES = [["Low", 0.25], ["Medium", 0.5], ["High", 0.85]] as const;
+function SwitchRow({ name, sub, on, onClick }: { name: string; sub?: string; on: boolean; onClick: () => void }) {
+  return (
+    <div className="pt-row">
+      <span className="min-w-0 flex-1">
+        <span className="pt-nm whitespace-normal!">{name}</span>
+        {sub ? <span className="pt-sub whitespace-normal!">{sub}</span> : null}
+      </span>
+      <button type="button" role="switch" aria-checked={on} aria-label={name} className="pt-switch" onClick={onClick} />
+    </div>
+  );
+}
+function PcSounds() {
+  const sound = useSoundPrefs();
+  const time = "pt-fld min-w-0 flex-1 text-center";
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="pt-h2 mt-1">Sounds</h2>
+      <div className="pt-card overflow-hidden">
+        <SwitchRow
+          name="Interface sounds"
+          sub="Soft sounds for new messages, requests and confirmations"
+          on={sound.on}
+          onClick={() => {
+            setSoundPrefs({ on: !sound.on });
+            if (!sound.on) window.setTimeout(() => playAdminSound("saved", { preview: true }), 60);
+          }}
+        />
+      </div>
+      {sound.on ? (
+        <>
+          <span className="mt-2 px-1 text-[13px] font-bold text-(--pt-muted)">Volume</span>
+          <div className="pt-seg" role="group" aria-label="Sound volume">
+            {VOLUMES.map(([label, v]) => (
+              <button key={label} type="button" aria-pressed={sound.volume === v} onClick={() => { setSoundPrefs({ volume: v }); window.setTimeout(() => playAdminSound("notify", { preview: true }), 60); }}>{label}</button>
+            ))}
+          </div>
+          <div className="pt-card mt-2 overflow-hidden">
+            {SOUND_CATEGORIES.map((c) => (
+              <SwitchRow key={c.key} name={c.label} sub={c.detail} on={sound.categories[c.key]} onClick={() => setSoundPrefs({ categories: { [c.key]: !sound.categories[c.key] } })} />
+            ))}
+          </div>
+          <span className="mt-2 px-1 text-[13px] font-bold text-(--pt-muted)">Ringtone for new requests</span>
+          <div className="flex gap-2">
+            <PtPicker label="Ringtone" className="min-w-0 flex-1" value={sound.ringtone} options={RINGTONE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} onChange={(v) => { setSoundPrefs({ ringtone: v as RingtoneChoice }); previewRingtone(v as RingtoneChoice); }} />
+            <button type="button" className="pt-gbtn h-12! flex-none rounded-3xl! px-5!" onClick={() => previewRingtone(sound.ringtone)}>Play</button>
+          </div>
+          <div className="pt-card mt-2 overflow-hidden">
+            <SwitchRow name="Quiet hours" sub="No sounds between these times" on={sound.quiet.on} onClick={() => setSoundPrefs({ quiet: { on: !sound.quiet.on } })} />
+            {sound.quiet.on ? (
+              <div className="flex items-center gap-2 border-t border-(--pt-line) px-3.5 py-3">
+                <input type="time" aria-label="Quiet hours start" value={sound.quiet.from} onChange={(e) => e.target.value && setSoundPrefs({ quiet: { from: e.target.value } })} className={time} />
+                <span className="text-[14px] text-(--pt-muted)">to</span>
+                <input type="time" aria-label="Quiet hours end" value={sound.quiet.to} onChange={(e) => e.target.value && setSoundPrefs({ quiet: { to: e.target.value } })} className={time} />
+              </div>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+    </section>
   );
 }
 
