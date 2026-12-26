@@ -136,6 +136,8 @@ export function PcNotifications({
           ),
         )}
 
+        {groups.some(([, list]) => list.length > 0) ? <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap an update to open it. Opening it marks it as read.</p> : null}
+
         {hasMore ? (
           <button type="button" className="pt-gbtn self-center" disabled={loadingMore} onClick={onLoadMore}>
             {loadingMore ? "Loading…" : "Show older"}

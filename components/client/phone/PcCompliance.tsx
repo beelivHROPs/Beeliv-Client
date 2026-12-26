@@ -83,6 +83,8 @@ export function PcCompliance({ items, counts, filter, onFilter, outletName }: {
           </>
         )}
 
+        {rows.length ? <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a tile or filter to change the list. Tap a person to open their documents.</p> : null}
+
         <div className="flex items-start gap-2.5 rounded-2xl bg-[#f5ecd8] px-3.5 py-3 text-[13.5px] leading-snug text-[#7a5d1e]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px shrink-0"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           <span className="text-(--pt-ink-2)">You only see approved operational documents. Identity and banking details are held by Beeliv and never shown to clients.</span>

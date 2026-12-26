@@ -115,6 +115,7 @@ export function PcWorkforce({
                 ) : null}
               </>
             )}
+            <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap the filters to narrow the list. Tap a person to see their profile, attendance and documents.</p>
           </>
         )}
       </div>

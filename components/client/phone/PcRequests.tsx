@@ -143,6 +143,7 @@ export function PcRequests({ list, initialNew, outletName }: { list: WorkforceRe
             })}
           </div>
         )}
+        {list.length > 0 ? <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a request to follow its progress. Need more people? Tap Request staff below.</p> : null}
       </div>
       <div className="pt-foot">
         <button type="button" className="pt-pbtn" onClick={() => setMode("new")}>Request staff</button>
