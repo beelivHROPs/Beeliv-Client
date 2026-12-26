@@ -89,11 +89,16 @@ const sampleAdapter: ChatAdapter = {
   },
 };
 
-export function ClientSupportChat({ raised }: { raised?: boolean }) {
+/** The same message connection the chat panel uses (live server on live, the in-memory example on localhost). */
+export function useClientChatAdapter(): ChatAdapter {
   const live = useClientLive();
   const outlet = useOutletState();
   // A single selected outlet is sent along with a new message; "All outlets" sends none (the server picks the client).
   const outletId = outlet.scope && outlet.scope !== "all" ? outlet.scope : null;
-  const adapter = useMemo(() => (live ? liveAdapter(outletId) : sampleAdapter), [live, outletId]);
+  return useMemo(() => (live ? liveAdapter(outletId) : sampleAdapter), [live, outletId]);
+}
+
+export function ClientSupportChat({ raised }: { raised?: boolean }) {
+  const adapter = useClientChatAdapter();
   return <SupportChat adapter={adapter} raised={raised} note="Urgent? Call your Beeliv contact." />;
 }
