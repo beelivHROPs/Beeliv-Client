@@ -11,23 +11,38 @@ import { useMemo } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { PageHeading } from "@/components/applicant/primitives";
 import { NotificationList } from "@/components/shared/notifications/NotificationList";
-import { NotificationError, NotificationSkeleton } from "@/components/shared/notifications/NotificationStates";
+import {
+  NotificationError,
+  NotificationSkeleton,
+} from "@/components/shared/notifications/NotificationStates";
 import { toast } from "@/components/ui/toast";
 import { useNotifications } from "@/lib/client/hooks";
-import { deleteNotification, markAllNotificationsRead, markNotificationRead } from "@/lib/client/service";
+import {
+  deleteNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@/lib/client/service";
 import { fromClient } from "@/lib/notifications/adapters";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import { useClientLive } from "@/components/client/ClientLiveBoot";
 import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
 import { setSoundPrefs, useSoundPrefs } from "@/lib/admin/sound";
+import { PcNotifications } from "@/components/client/phone/PcNotifications";
 
 /** Prototype DK_N_client right column: only real, saved settings (Sound is this device's sound switch). */
 function ClientAlerts() {
   const sound = useSoundPrefs();
   return (
     <AlertSettingsCard
-      rows={[{ key: "sound", label: "Sound", on: sound.on, onChange: (on) => setSoundPrefs({ on }) }]}
+      rows={[
+        {
+          key: "sound",
+          label: "Sound",
+          on: sound.on,
+          onChange: (on) => setSoundPrefs({ on }),
+        },
+      ]}
       note="Important updates always reach you. Choose the rest in Settings."
       settingsHref="/client/settings#s-notif"
       settingsLabel="All notification settings"
@@ -35,10 +50,15 @@ function ClientAlerts() {
   );
 }
 
-const EMPTY_TEXT = "Updates about candidates, workforce requests and documents will show up here.";
+const EMPTY_TEXT =
+  "Updates about candidates, workforce requests and documents will show up here.";
 
 export function NotificationsBody() {
-  return useClientLive() ? <LiveNotificationsBody /> : <SampleNotificationsBody />;
+  return useClientLive() ? (
+    <LiveNotificationsBody />
+  ) : (
+    <SampleNotificationsBody />
+  );
 }
 
 function SampleNotificationsBody() {
@@ -50,13 +70,23 @@ function SampleNotificationsBody() {
       await markAllNotificationsRead();
       toast.add({ title: "All notifications marked as read", type: "success" });
     } catch (e) {
-      toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
+      toast.add({
+        title: "We couldn't update your notifications",
+        description: errorMessage(e),
+        type: "error",
+      });
     }
   }
 
   return (
     <div>
-      <div className={status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
+      <div
+        className={
+          status === "ready"
+            ? "w-full max-[767px]:hidden min-[1000px]:hidden"
+            : "w-full"
+        }
+      >
         <PageHeading title="Notifications" />
       </div>
       {status === "loading" ? (
@@ -65,30 +95,46 @@ function SampleNotificationsBody() {
         </div>
       ) : status === "error" || status === "restricted" ? (
         <div className="w-full">
-          <NotificationError onRetry={retry} restricted={status === "restricted"} />
+          <NotificationError
+            onRetry={retry}
+            restricted={status === "restricted"}
+          />
         </div>
       ) : (
-        <NotificationList
-          wide
-          aside={<ClientAlerts />}
-          items={items}
-          emptyText={EMPTY_TEXT}
-          onOpen={(n) => {
-            if (n.readAt === null) void markNotificationRead(n.id);
-          }}
-          onMarkAllRead={markAll}
-          onDelete={async (n) => {
-            const ok = await confirmAction({
-              tone: "danger",
-              title: "Delete this notification?",
-              description: `"${n.title}" will be removed from your notifications. This can't be undone.`,
-              confirmLabel: "Delete",
-            });
-            if (!ok) return;
-            void deleteNotification(n.id);
-            toast.add({ title: "Notification deleted" });
-          }}
-        />
+        <>
+          <div className="min-[768px]:hidden">
+            <PcNotifications
+              items={items}
+              onOpen={(n) => {
+                if (n.readAt === null) void markNotificationRead(n.id);
+              }}
+              onMarkAllRead={markAll}
+            />
+          </div>
+          <div className="max-[767px]:hidden">
+            <NotificationList
+              wide
+              aside={<ClientAlerts />}
+              items={items}
+              emptyText={EMPTY_TEXT}
+              onOpen={(n) => {
+                if (n.readAt === null) void markNotificationRead(n.id);
+              }}
+              onMarkAllRead={markAll}
+              onDelete={async (n) => {
+                const ok = await confirmAction({
+                  tone: "danger",
+                  title: "Delete this notification?",
+                  description: `"${n.title}" will be removed from your notifications. This can't be undone.`,
+                  confirmLabel: "Delete",
+                });
+                if (!ok) return;
+                void deleteNotification(n.id);
+                toast.add({ title: "Notification deleted" });
+              }}
+            />
+          </div>
+        </>
       )}
     </div>
   );
@@ -103,13 +149,23 @@ function LiveNotificationsBody() {
       await live.markAllRead();
       toast.add({ title: "All notifications marked as read", type: "success" });
     } catch (e) {
-      toast.add({ title: "We couldn't update your notifications", description: errorMessage(e), type: "error" });
+      toast.add({
+        title: "We couldn't update your notifications",
+        description: errorMessage(e),
+        type: "error",
+      });
     }
   }
 
   return (
     <div>
-      <div className={live.status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
+      <div
+        className={
+          live.status === "ready"
+            ? "w-full max-[767px]:hidden min-[1000px]:hidden"
+            : "w-full"
+        }
+      >
         <PageHeading title="Notifications" />
       </div>
       {live.status === "loading" ? (
@@ -118,22 +174,41 @@ function LiveNotificationsBody() {
         </div>
       ) : live.status === "error" || live.status === "restricted" ? (
         <div className="w-full">
-          <NotificationError onRetry={live.retry} restricted={live.status === "restricted"} />
+          <NotificationError
+            onRetry={live.retry}
+            restricted={live.status === "restricted"}
+          />
         </div>
       ) : (
-        <NotificationList
-          wide
-          aside={<ClientAlerts />}
-          items={live.items}
-          emptyText={EMPTY_TEXT}
-          onOpen={(n) => {
-            if (n.readAt === null) void live.markRead(n.id);
-          }}
-          onMarkAllRead={markAll}
-          hasMore={live.hasMore}
-          loadingMore={live.loadingMore}
-          onLoadMore={() => void live.loadMore()}
-        />
+        <>
+          <div className="min-[768px]:hidden">
+            <PcNotifications
+              items={live.items}
+              onOpen={(n) => {
+                if (n.readAt === null) void live.markRead(n.id);
+              }}
+              onMarkAllRead={markAll}
+              hasMore={live.hasMore}
+              loadingMore={live.loadingMore}
+              onLoadMore={() => void live.loadMore()}
+            />
+          </div>
+          <div className="max-[767px]:hidden">
+            <NotificationList
+              wide
+              aside={<ClientAlerts />}
+              items={live.items}
+              emptyText={EMPTY_TEXT}
+              onOpen={(n) => {
+                if (n.readAt === null) void live.markRead(n.id);
+              }}
+              onMarkAllRead={markAll}
+              hasMore={live.hasMore}
+              loadingMore={live.loadingMore}
+              onLoadMore={() => void live.loadMore()}
+            />
+          </div>
+        </>
       )}
     </div>
   );

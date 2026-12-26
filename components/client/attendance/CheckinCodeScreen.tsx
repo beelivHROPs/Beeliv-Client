@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@/components/applicant/icons";
 import { useIsClient } from "@/components/applicant/motion";
+import { useIsPhone } from "@/components/talent-phone/kit";
+import { PcCheckinCode } from "../phone/PcCheckinCode";
 import { useOutletState } from "@/lib/client/outlet";
 import { getCheckinCode } from "@/lib/client/service";
 import type { CheckinCode } from "@/lib/client/types";
@@ -28,7 +30,10 @@ export function CheckinCodeScreen() {
 
   // Above the whole Client shell (sidebar, top bar, chat button): rendered at the top of the page.
   const isClient = useIsClient();
-  if (!isClient) return null;
+  const phone = useIsPhone();
+  if (!isClient || phone === null) return null;
+  // Phones: the approved artifact screen PC_CheckinCode, a normal page inside the shell (bottom bar stays).
+  if (phone) return <PcCheckinCode outletId={outletId} outletName={name} outlets={outlet.outlets} onPick={setPicked} />;
   return createPortal(
     <div className="applicant-shell fixed inset-0 z-[1000] overflow-y-auto bg-[radial-gradient(circle_at_74%_50%,rgba(111,41,79,.13),rgba(111,41,79,0)_38%),radial-gradient(circle_at_12%_92%,rgba(201,164,74,.12),rgba(201,164,74,0)_30%),#f8f6f3] text-[#1f1a20]">
       <div className="absolute inset-x-10 top-7 z-10 flex items-center gap-3.5 max-[767px]:inset-x-4 max-[767px]:top-4">
@@ -68,7 +73,8 @@ function PickOutlet({ outlets, onPick }: { outlets: { id: string; name: string }
   );
 }
 
-function Code({ outletId, outletName }: { outletId: string; outletName: string }) {
+/** The outlet's current code and its QR (as SVG), refetched the moment it expires; `left` counts down the seconds. */
+export function useCheckinCode(outletId: string | null) {
   const [code, setCode] = useState<CheckinCode | null>(null);
   const [svg, setSvg] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +83,7 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
 
   // Fetch the current code; fetch again the moment it expires (or in 20 s after an error).
   useEffect(() => {
+    if (!outletId) return;
     let on = true;
     let t = 0;
     getCheckinCode(outletId)
@@ -106,6 +113,11 @@ function Code({ outletId, outletName }: { outletId: string; outletName: string }
   }, []);
 
   const left = code ? Math.max(0, Math.round((Date.parse(code.expiresAt) - now) / 1000)) : 60;
+  return { code, svg, error, left };
+}
+
+function Code({ outletId, outletName }: { outletId: string; outletName: string }) {
+  const { code, svg, error, left } = useCheckinCode(outletId);
   const place = outletName || code?.outletName || "Your outlet";
   const r = 33;
   const len = 2 * Math.PI * r;

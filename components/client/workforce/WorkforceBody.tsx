@@ -14,15 +14,14 @@ import { useUrlParams } from "@/lib/client/url-state";
 import type { WorkforceMember } from "@/lib/client/types";
 import { AnalyticsLink } from "../AnalyticsLink";
 import { PersonPhoto } from "../PersonPhoto";
-import { HeroCard } from "@/components/shared/premium";
-import { GlassIcon } from "@/components/shared/icons";
-import { Chip, ChipRow, MoreActions, PhoneFilterBar, type PhoneFilterGroup } from "../phone";
+import { MoreActions, type PhoneFilterGroup } from "../phone";
 import { FilterSelect } from "../records-filters";
 import { ListSearchBar, QuickChips } from "@/components/shared/search/ListSearchBar";
 import { FilterSection } from "@/components/admin/standard/FiltersButton";
 import { StatusMark } from "@/components/admin/standard/StatusMark";
 import { AnalyticsPanel, ChartEmptyState } from "../charts";
 import { NoStaffYet, WorkforceError, WorkforceSkeleton } from "./WorkforceStates";
+import { PcWorkforce } from "../phone/PcWorkforce";
 
 const PAGE = 20;
 const ALL = "all";
@@ -90,25 +89,31 @@ export function WorkforceBody() {
 
   // Phone layout (below 768px): its own page built from the same data and filters; the desktop layout below is unchanged.
   const deptCounts = DEPARTMENT_ORDER.map((d) => ({ d, n: chipBase.filter((m) => m.departmentId === d).length })).filter((x) => x.n > 0 || x.d === department);
+  // Phone (below 768px): the approved PC_Workforce screen (components/client/phone/PcWorkforce.tsx), same data and filters.
+  const sheetGroups: PhoneFilterGroup[] = [
+    { key: "department", title: "Department", value: department, onChange: (v) => setFilter({ department: v }), options: [{ value: ALL, label: "All departments" }, ...deptCounts.map(({ d }) => ({ value: d as string, label: DEPARTMENT_LABEL[d] }))] },
+    ...phoneGroups.filter((g) => g.key !== "assignment"),
+  ];
   const phone = (
-    <PhoneWorkforce
-      members={members}
-      rows={rows}
-      shown={shown}
-      onMore={() => setShown((n) => n + PAGE)}
-      deptCounts={deptCounts}
-      department={department}
-      onDepartment={(d) => setFilter({ department: d })}
-      search={{ value: q, onChange: (v) => { setQ(v); setShown(PAGE); }, label: "Search staff", placeholder: "Search name or role" }}
-      groups={phoneGroups}
-      active={[role, assignment, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length}
-      onReset={() => setFilter({ role: ALL, assignment: ALL, outlet: ALL })}
-      onClear={clear}
-      filtered={filtered}
-      empty={status === "empty"}
-      outletName={allOutlets ? outletName : undefined}
-      analyticsHref={analyticsHref}
-    />
+    <div className="min-[768px]:hidden">
+      <PcWorkforce
+        members={members}
+        rows={rows}
+        shown={shown}
+        onMore={() => setShown((n) => n + PAGE)}
+        search={{ value: q, onChange: (v) => { setQ(v); setShown(PAGE); } }}
+        assignment={assignment}
+        onAssignment={(v) => setFilter({ assignment: v })}
+        groups={sheetGroups}
+        active={[department, role, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length}
+        onReset={() => setFilter({ department: ALL, role: ALL, outlet: ALL })}
+        outletCount={allOutlets ? outlet.outlets.length : 1}
+        outletName={outletName}
+        empty={status === "empty"}
+        filtered={filtered}
+        onClear={clear}
+      />
+    </div>
   );
 
   return (
@@ -196,140 +201,6 @@ export function WorkforceBody() {
       )}
       </div>
     </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Phone page: eyebrow + title, one plum hero, find, grouped A to Z     */
-/* ------------------------------------------------------------------ */
-
-function PhoneWorkforce({
-  members, rows, shown, onMore, deptCounts, department, onDepartment, search, groups, active, onReset, onClear, filtered, empty, outletName, analyticsHref,
-}: {
-  members: WorkforceMember[];
-  rows: WorkforceMember[];
-  shown: number;
-  onMore: () => void;
-  deptCounts: { d: (typeof DEPARTMENT_ORDER)[number]; n: number }[];
-  department: string;
-  onDepartment: (d: string) => void;
-  search: { value: string; onChange: (v: string) => void; label: string; placeholder: string };
-  groups: PhoneFilterGroup[];
-  active: number;
-  onReset: () => void;
-  onClear: () => void;
-  filtered: boolean;
-  empty: boolean;
-  outletName?: (id: string) => string;
-  analyticsHref: string;
-}) {
-  const departments = new Set(members.map((m) => m.departmentId)).size;
-  const activeCount = members.filter((m) => m.assignmentStatus === "active").length;
-  const visible = rows.slice(0, shown);
-  const letters: { letter: string; items: WorkforceMember[] }[] = [];
-  for (const m of visible) {
-    const l = (m.name.trim()[0] ?? "#").toUpperCase();
-    const last = letters[letters.length - 1];
-    if (last && last.letter === l) last.items.push(m);
-    else letters.push({ letter: l, items: [m] });
-  }
-  return (
-    <div className="flex flex-col gap-5 min-[768px]:hidden">
-      <header>
-        <p className="text-[12px] font-bold tracking-[.14em] text-(--ap-violet) uppercase">Your team</p>
-        <h1 className="mt-1 text-[32px] leading-none font-bold text-(--ap-ink)">Workforce</h1>
-        <p className="mt-2 text-[14.5px] text-(--ap-muted)">Everyone working across your {outletName ? "outlets" : "outlet"}</p>
-      </header>
-
-      {empty ? (
-        <NoStaffYet />
-      ) : (
-        <>
-          <HeroCard eyebrow="Your workforce" ariaLabel="Workforce summary">
-            <div className="flex items-end gap-4">
-              <p className="flex flex-col">
-                <b className="text-[52px] leading-none font-bold tabular-nums">{members.length}</b>
-                <span className="mt-1.5 text-[14px] whitespace-nowrap text-white/85">team {members.length === 1 ? "member" : "members"}</span>
-              </p>
-              <dl className="m-0 ml-auto flex gap-4 border-l border-white/25 pl-4">
-                <div>
-                  <dt className="text-[12px] text-white/75">Departments</dt>
-                  <dd className="m-0 text-[24px] leading-tight font-bold tabular-nums">{departments}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] text-white/75">Active</dt>
-                  <dd className="m-0 text-[24px] leading-tight font-bold tabular-nums">{activeCount}</dd>
-                </div>
-              </dl>
-            </div>
-          </HeroCard>
-
-          <section aria-labelledby="pw-find" className="min-w-0 rounded-[22px] border border-(--ap-line) bg-(--ap-surface) p-4">
-            <h2 id="pw-find" className="mb-3 text-[16px] font-semibold text-(--ap-ink)">Find a team member</h2>
-            <PhoneFilterBar search={search} groups={groups} active={active} resultCount={rows.length} onReset={onReset} />
-            <ChipRow label="Filter by department" className="mb-0">
-              <Chip on={department === ALL} onClick={() => onDepartment(ALL)} count={members.length}>All</Chip>
-              {deptCounts.map(({ d, n }) => (
-                <Chip key={d} on={department === d} onClick={() => onDepartment(department === d ? ALL : d)} count={n}>{DEPARTMENT_LABEL[d]}</Chip>
-              ))}
-            </ChipRow>
-          </section>
-
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[12px] font-bold tracking-[.14em] text-(--ap-muted) uppercase">All members <span className="tabular-nums">{rows.length}</span></h2>
-            <Link href={analyticsHref} className="ap-hit text-[13px] font-semibold text-(--ap-violet)">Analytics</Link>
-          </div>
-
-          {rows.length === 0 ? (
-            <div className="flex flex-col items-center rounded-[22px] border border-(--ap-line) bg-(--ap-surface) p-5 text-center">
-              <GlassIcon name="search" size={80} />
-              <p className="text-[15px] font-semibold text-(--ap-ink)">No staff match these filters</p>
-              <p className="mt-1 text-[13.5px] text-(--ap-muted)">Try a different search, or clear the filters to see everyone.</p>
-              <button type="button" onClick={onClear} className="ap-btn ap-btn-s ap-btn-sm mt-3">Clear filters</button>
-            </div>
-          ) : (
-            <>
-              {letters.map(({ letter, items }) => (
-                <section key={letter} aria-label={`Names starting with ${letter}`}>
-                  <div className="mb-2.5 flex items-center gap-3 px-1">
-                    <b className="text-[14px] font-bold text-(--ap-violet)">{letter}</b>
-                    <span aria-hidden="true" className="h-px flex-1 bg-(--ap-line)" />
-                    <span className="text-[12px] text-(--ap-muted) tabular-nums">{items.length}</span>
-                  </div>
-                  <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                    {items.map((m) => (
-                      <li key={m.id}>
-                        <Link href={staffHref(m.id)} className="flex min-h-[68px] items-center gap-3 rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-3.5 active:bg-(--ap-tint-soft)">
-                          <PersonPhoto name={m.name} photoUrl={m.photoUrl} placementId={m.id} size={44} />
-                          <span className="min-w-0 flex-1 leading-tight">
-                            <b className="block truncate text-[15px] font-semibold text-(--ap-ink)">{m.name}</b>
-                            <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">
-                              {[m.role, DEPARTMENT_LABEL[m.departmentId]].filter(Boolean).join(" · ")}
-                              {outletName ? ` · ${outletName(m.outletId)}` : ""}
-                            </span>
-                            {m.assignmentStatus === "ended" ? (
-                              <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-(--ap-muted)"><span aria-hidden="true" className="size-1.5 rounded-full bg-(--ap-faint)" />Ended</span>
-                            ) : null}
-                          </span>
-                          <ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              <div className="flex items-center justify-between gap-3 text-[13px] text-(--ap-muted)">
-                <span>Showing {Math.min(shown, rows.length)} of {rows.length}</span>
-                <span className="flex items-center gap-2">
-                  {filtered ? <button type="button" onClick={onClear} className="ap-hit font-bold text-(--ap-violet)">Clear filters</button> : null}
-                  {rows.length > shown ? <button type="button" onClick={onMore} className="ap-btn ap-btn-s ap-btn-sm">Show more</button> : null}
-                </span>
-              </div>
-            </>
-          )}
-        </>
-      )}
-    </div>
   );
 }
 

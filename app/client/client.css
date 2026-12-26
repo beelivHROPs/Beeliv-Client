@@ -656,3 +656,13 @@ html[data-client-theme="dark"] .applicant-shell [class*="rounded-xl"][class*="bg
 @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .cl-sbar-fbtn, .cl-sbar-find, .cl-qc { transition: none; }
 }
+
+/* Lead 2026-12-26: Client phone pages sit on plain white (#ffffff). Phones and light mode only; desktop keeps #faf8f6. */
+@media (max-width: 767px) {
+  html.client-app:not([data-client-theme="dark"]),
+  html.client-app:not([data-client-theme="dark"]) body,
+  html.client-app:not([data-client-theme="dark"]) .applicant-shell { --ap-bg: #ffffff !important; background: #ffffff !important; }
+}
+@media (max-width: 767px) {
+  html.client-app:not([data-client-theme="dark"]) :is(.ap-card, .cc-group) { background-color: #ffffff !important; }
+}

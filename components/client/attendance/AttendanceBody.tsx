@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { HeroCard, IconDisc } from "@/components/shared/premium";
-import { staffHref } from "@/lib/client/links";
 import { Exclaim, Clock3, DoorOpen, Check, Search, UsersRound } from "@/components/applicant/icons";
 import type { LucideIcon } from "@/components/applicant/icons";
 import { PageHeading } from "@/components/applicant/primitives";
@@ -15,7 +12,7 @@ import { useOutletState } from "@/lib/client/outlet";
 import { analyticsFamilyHref } from "@/lib/client/links";
 import { useUrlParams } from "@/lib/client/url-state";
 import type { AttendanceRecord, AttendanceStatus } from "@/lib/client/types";
-import { MoreActions, PhoneFilterBar, PhoneSkeleton, type PhoneFilterGroup } from "../phone";
+import { MoreActions, PhoneFilterBar, type PhoneFilterGroup } from "../phone";
 import { useIsPhone } from "@/components/applicant/motion";
 import { AnalyticsLink } from "../AnalyticsLink";
 import { PersonPhoto } from "../PersonPhoto";
@@ -26,7 +23,8 @@ import { AttendanceChip } from "../StatusChip";
 import { AnalyticsPanel, ChartEmptyState, DateRangeSelector, resolveRange, STATUS_LABEL, type PresetOption, type RangeValue } from "../charts";
 import { AttendanceBodySkeleton, AttendanceError } from "./AttendanceStates";
 import { AttendanceDetailSheet } from "./AttendanceDetailSheet";
-import { CodeButton, CodeCard, ToConfirm, VerifiedText } from "./CheckinParts";
+import { CodeButton, ToConfirm, VerifiedText } from "./CheckinParts";
+import { PcAttendance } from "../phone/PcAttendance";
 
 const ALL = "all";
 const PAGE = 25;
@@ -130,26 +128,20 @@ export function AttendanceBody() {
 
   return (
     <>
-      <PhoneAttendance
-        load={load}
-        retry={retry}
-        range={range}
-        setRange={setRange}
-        periodLabel={periodLabel}
-        single={single}
-        totals={totals}
-        rate={rate}
-        records={inRange}
-        status={status}
-        onPick={(s) => setFilter({ status: s === status ? ALL : s })}
-        groups={phoneGroups}
-        active={[department, role, status, allOutlets ? outletId : ALL].filter((v) => v !== ALL).length}
-        resultCount={list.length}
-        onReset={clearFilters}
-        analyticsHref={analyticsHref}
-        scopeName={allOutlets ? "" : scopeName}
-        confirmRows={scoped}
-      />
+      <div className="min-[768px]:hidden">
+        <PcAttendance
+          load={load}
+          retry={retry}
+          range={range}
+          setRange={setRange}
+          records={inRange}
+          confirmRows={scoped}
+          view={status === ALL ? "checked-in" : status}
+          onView={(v) => setFilter({ status: v === "checked-in" ? ALL : v })}
+          scopeName={allOutlets ? "" : scopeName}
+          outletName={(id) => (allOutlets ? (outlet.outlets.find((o) => o.id === id)?.name ?? "") : "")}
+        />
+      </div>
       <div className="max-[767px]:hidden">
       <PageHeading title="Attendance" subtitle={`Who is working, who is late and who is away at ${scopeName}.`} right={<span className="flex items-center gap-2.5"><CodeButton /><MoreActions actions={[{ label: "View attendance analytics", href: analyticsHref }]} /></span>} />
 
@@ -241,132 +233,6 @@ export function AttendanceBody() {
       ) : null}
       </div>
     </>
-  );
-}
-
-const SEG = { present: "#6ee7a0", late: "#fcd34d", absent: "#fb7185", "on-leave": "#7dd3fc" } as const;
-
-/** Phone page: eyebrow + title, one plum hero with rate and a segmented bar, four breakdown tiles, then Needs attention cards. */
-function PhoneAttendance({
-  load, retry, range, setRange, periodLabel, single, totals, rate, records, status, onPick, groups, active, resultCount, onReset, analyticsHref, scopeName, confirmRows,
-}: {
-  scopeName: string;
-  confirmRows: AttendanceRecord[];
-  load: string;
-  retry: () => void;
-  range: RangeValue;
-  setRange: (v: RangeValue) => void;
-  periodLabel: string;
-  single: boolean;
-  totals: Totals;
-  rate: number;
-  records: AttendanceRecord[];
-  status: StatusFilter | typeof ALL;
-  onPick: (s: AttendanceStatus) => void;
-  groups: PhoneFilterGroup[];
-  active: number;
-  resultCount: number;
-  onReset: () => void;
-  analyticsHref: string;
-}) {
-  const [all, setAll] = useState(false);
-  const attention = records.filter((r) => r.status === "late" || r.status === "absent").sort((a, b) => (a.date === b.date ? a.staffName.localeCompare(b.staffName) : b.date.localeCompare(a.date)));
-  const rows = all ? attention : attention.slice(0, 4);
-  const tiles: { key: AttendanceStatus; icon: LucideIcon; label: string; num: string; bg: string }[] = [
-    { key: "present", icon: Check, label: "Present", num: "text-[#15803D] dark:text-[#4ade80]", bg: "rgba(34,197,94,.12)" },
-    { key: "late", icon: Clock3, label: "Late", num: "text-[#B45309] dark:text-[#fbbf24]", bg: "rgba(245,158,11,.14)" },
-    { key: "absent", icon: Exclaim, label: "Absent", num: "text-[#BE123C] dark:text-[#fb7185]", bg: "rgba(244,63,94,.12)" },
-    { key: "on-leave", icon: DoorOpen, label: "On leave", num: "text-[#1D4ED8] dark:text-[#7dd3fc]", bg: "rgba(59,130,246,.13)" },
-  ];
-  const seg = (n: number) => (totals.scheduled ? (n / totals.scheduled) * 100 : 0);
-  return (
-    <div className="flex flex-col gap-5 min-[768px]:hidden">
-      <header>
-        <p className="text-[12px] font-bold tracking-[.14em] text-(--ap-violet) uppercase">Workforce monitoring</p>
-        <h1 className="mt-1 text-[32px] leading-none font-bold text-(--ap-ink)">Attendance</h1>
-        <p className="mt-2 text-[14.5px] text-(--ap-muted)">{periodLabel}</p>
-      </header>
-
-      <CodeCard outletName={scopeName} />
-
-      <DateRangeSelector value={range} onChange={setRange} presets={PRESETS} customShowsDates={false} ariaLabel="Attendance period" className="w-full" />
-
-      {load === "loading" ? <PhoneSkeleton label="Loading attendance" header={false} tiles={4} cards={3} /> : null}
-      {load === "error" || load === "restricted" ? <AttendanceError retry={retry} /> : null}
-      {load === "empty" ? (
-        <div className="rounded-[22px] border border-(--ap-line) bg-(--ap-surface) p-4">
-          <ChartEmptyState icon={Clock3} title="No attendance records for this period" description="Attendance appears once your staff are scheduled and clock in. Nothing is estimated in the meantime." height={200} />
-        </div>
-      ) : null}
-
-      {load === "ready" ? (
-        <>
-          <HeroCard eyebrow={single && range.to === todayISO() ? "Today's attendance" : "Attendance rate"} ariaLabel="Attendance rate">
-            <p className="flex items-baseline gap-1">
-              <b className="text-[52px] leading-none font-bold tabular-nums">{formatPercent(rate)}</b>
-            </p>
-            <p className="mt-1.5 text-[14px] text-white/90">
-              {totals.scheduled ? `${totals.present} of ${totals.scheduled} scheduled staff present` : "No one scheduled"}
-            </p>
-            <div role="img" aria-label={`${totals.present} present, ${totals.late} late, ${totals.absent} absent, ${totals["on-leave"]} on leave`} className="mt-4 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/20">
-              {(["present", "late", "absent", "on-leave"] as const).map((k) => (totals[k] > 0 ? <span key={k} style={{ width: `${seg(totals[k])}%`, background: SEG[k] }} className="h-full first:rounded-l-full last:rounded-r-full" /> : null))}
-            </div>
-          </HeroCard>
-
-          <ToConfirm rows={confirmRows} today={todayISO()} />
-
-          <section aria-labelledby="pa-break">
-            <h2 id="pa-break" className="mb-2.5 text-[16px] font-semibold text-(--ap-ink)">Attendance breakdown</h2>
-            <div role="group" aria-label="Filter by status" className="grid grid-cols-2 gap-3">
-              {tiles.map((t) => (
-                <button key={t.key} type="button" aria-pressed={status === t.key} onClick={() => onPick(t.key)} style={{ background: t.bg }} className={`flex min-h-[96px] items-center gap-3 rounded-[20px] border p-3.5 text-left ${status === t.key ? "border-(--ap-violet)" : "border-(--ap-line)"}`}>
-                  <IconDisc icon={t.icon} size={40} />
-                  <span className="min-w-0 leading-tight">
-                    <b className={`block text-[30px] leading-none font-bold tabular-nums ${t.num}`}>{totals[t.key]}</b>
-                    <span className="mt-1 block text-[13px] font-semibold text-(--ap-ink-2)">{t.label}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-3">
-              <PhoneFilterBar lead={`${totals.scheduled} scheduled`} groups={groups} active={active} resultCount={resultCount} onReset={onReset} />
-            </div>
-          </section>
-
-          <section aria-labelledby="pa-need">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <h2 id="pa-need" className="text-[16px] font-semibold text-(--ap-ink)">Needs attention</h2>
-              {attention.length > 4 ? (
-                <button type="button" onClick={() => setAll((v) => !v)} className="ap-hit text-[13px] font-semibold text-(--ap-violet)">{all ? "Show less" : `View all ${attention.length}`}</button>
-              ) : (
-                <Link href={analyticsHref} className="ap-hit text-[13px] font-semibold text-(--ap-violet)">Analytics</Link>
-              )}
-            </div>
-            {rows.length === 0 ? (
-              <p className="rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-4 text-[14px] text-(--ap-muted)"><b className="text-(--ap-ink-2)">All clear.</b> No one is late or absent in this period.</p>
-            ) : (
-              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {rows.map((r) => (
-                  <li key={r.id}>
-                    <Link href={staffHref(r.memberId)} className="flex min-h-[68px] items-center gap-3 rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-3.5 active:bg-(--ap-tint-soft)">
-                      <PersonPhoto name={r.staffName} placementId={r.memberId} size={44} />
-                      <span className="min-w-0 flex-1 leading-tight">
-                        <b className="block truncate text-[15px] font-semibold text-(--ap-ink)">{r.staffName}</b>
-                        <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">
-                          {r.role} &middot; {r.status === "late" && r.clockIn ? `Clocked in ${formatClock(r.clockIn)}` : "No check-in"}
-                          {!single ? ` · ${dayMonth(r.date)}` : ""}
-                        </span>
-                      </span>
-                      <AttendanceChip status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
-      ) : null}
-    </div>
   );
 }
 

@@ -14,7 +14,7 @@ import { OnboardingWelcome } from "./OnboardingWelcome";
 import { ComplianceCard, PayrollCard } from "./OpsCards";
 import { OverviewError, OverviewSkeleton } from "./OverviewStates";
 import { PayrollBanner } from "./PayrollBanner";
-import { PhoneHome } from "./PhoneHome";
+import { PcHome } from "../phone/PcHome";
 import { RecruitmentCard } from "./RecruitmentCard";
 import { CoverageCard, WeekStripCard } from "./ScheduleCards";
 import { WorkforceToday } from "./WorkforceToday";
@@ -53,7 +53,8 @@ export function OverviewBody() {
       {/* New client: the non-blocking "Getting started" card above the Overview; renders nothing once everything is done. */}
       <OnboardingWelcome />
       {/* Live: payroll due within 3 days or overdue (renders nothing otherwise). */}
-      <PayrollBanner />
+      {/* Desktop only: phones follow the approved PC_Home, whose payroll tile shows the next payroll. */}
+      <div className="max-[767px]:hidden"><PayrollBanner /></div>
       {empty ? (
         <>
           <FreshBanner ov={ov} firstOutlet={outlet.outlets[0] ?? null} />
@@ -62,8 +63,8 @@ export function OverviewBody() {
         </>
       ) : (
         <>
-        {/* Phones get their own short Home (PhoneHome); the approved desktop Overview below is hidden under 768px. */}
-        <PhoneHome ov={ov} />
+        {/* Phones get their own Home (artifact PC_Home); the approved desktop Overview below is hidden under 768px. */}
+        <div className="min-[768px]:hidden"><PcHome ov={ov} /></div>
         <div className="flex flex-col gap-4 max-[767px]:hidden">
         <Banner ov={ov} firstOutlet={outlet.outlets[0] ?? null} />
         <MetricStrip ov={ov} />
