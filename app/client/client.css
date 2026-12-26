@@ -657,11 +657,12 @@ html[data-client-theme="dark"] .applicant-shell [class*="rounded-xl"][class*="bg
   .cl-sbar-fbtn, .cl-sbar-find, .cl-qc { transition: none; }
 }
 
-/* Lead 2026-12-26: Client phone pages sit on plain white (#ffffff). Phones and light mode only; desktop keeps #faf8f6. */
+/* Lead 2026-12-26: Client phone pages sit on Admin's page colour (#f8f8fa), white cards on top. Phones and light mode
+   only; desktop keeps #faf8f6. */
 @media (max-width: 767px) {
   html.client-app:not([data-client-theme="dark"]),
   html.client-app:not([data-client-theme="dark"]) body,
-  html.client-app:not([data-client-theme="dark"]) .applicant-shell { --ap-bg: #ffffff !important; background: #ffffff !important; }
+  html.client-app:not([data-client-theme="dark"]) .applicant-shell { --ap-bg: #f8f8fa !important; background: #f8f8fa !important; }
 }
 @media (max-width: 767px) {
   html.client-app:not([data-client-theme="dark"]) :is(.ap-card, .cc-group) { background-color: #ffffff !important; }
