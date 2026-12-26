@@ -12,6 +12,8 @@ const REASONS = ["invalid_request", "agreement_required", "no_access", "not_foun
 
 export type ClientRatingRow = {
   personId: string; name: string; role: string; outletName: string; since: string;
+  /** This person's current placements with this client (the workforce member ids), so a staff profile can find its row. */
+  placementIds: string[];
   rating: { overall: number; punctuality: Level; service: Level; teamwork: Level; note: string; at: string } | null;
 };
 
@@ -30,11 +32,35 @@ export async function readClientRatings(): Promise<{ month: string; items: Clien
     const r = m.rating && typeof m.rating === "object" ? (m.rating as Record<string, unknown>) : null;
     const ok = r && typeof r.overall === "number" && r.overall >= 1 && r.overall <= 5 && isLevel(r.punctuality) && isLevel(r.service) && isLevel(r.teamwork);
     return [{
-      personId: str(m.personId).toLowerCase(), name: str(m.name).slice(0, 200), role: str(m.role).slice(0, 120), outletName: str(m.outletName).slice(0, 200), since: str(m.since).slice(0, 10),
+      personId: str(m.personId).toLowerCase(), name: str(m.name).slice(0, 200), role: str(m.role).slice(0, 120), outletName: str(m.outletName).slice(0, 200), since: str(m.since).slice(0, 10), placementIds: [],
       rating: ok ? { overall: r.overall as number, punctuality: r.punctuality as Level, service: r.service as Level, teamwork: r.teamwork as Level, note: str(r.note).slice(0, 500), at: str(r.at) } : null,
     }];
   });
+  const placements = await placementsByPerson(actor).catch(() => new Map<string, string[]>());
+  for (const it of items) it.placementIds = placements.get(it.personId) ?? [];
   return { month: str(data.month).slice(0, 10), items };
+}
+
+/**
+ * Person id -> this client's current placement ids, the same way Compliance does it (context.ts readClientCompliance):
+ * only placements the client portal already returns for this user, so nothing outside their outlets is read. Best
+ * effort: without it the list still works, only the phone staff profile can't show its Rate button.
+ */
+async function placementsByPerson(actor: { uid: string; sessionId: string }): Promise<Map<string, string[]>> {
+  const server = adminClient("client");
+  const portal = await server.rpc("client_portal_workforce", { p_actor_uid: actor.uid, p_session_id: actor.sessionId });
+  if (portal.error || portal.data?.ok !== true || !Array.isArray(portal.data.items)) return new Map();
+  const ids = (portal.data.items as Record<string, unknown>[]).map((m) => str(m.placementId)).filter((id) => UUID.test(id)).slice(0, 1000);
+  if (!ids.length) return new Map();
+  const { data, error } = await server.from("org_staff_placements").select("id, person_id").in("id", ids).is("end_date", null);
+  if (error || !Array.isArray(data)) return new Map();
+  const out = new Map<string, string[]>();
+  for (const p of data as { id?: unknown; person_id?: unknown }[]) {
+    if (!UUID.test(str(p.id)) || !UUID.test(str(p.person_id))) continue;
+    const k = str(p.person_id).toLowerCase();
+    out.set(k, [...(out.get(k) ?? []), str(p.id).toLowerCase()]);
+  }
+  return out;
 }
 
 export async function saveClientRating(input: unknown): Promise<{ month: string }> {

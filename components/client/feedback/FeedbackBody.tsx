@@ -6,67 +6,15 @@
  * Teamwork (Great, Good, Needs work) and an optional note. Saving again this month replaces it. Beeliv sees it; staff don't.
  * Live: /api/client/ratings. Localhost prototype: sample staff, saved in memory only.
  */
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { PageHeading } from "@/components/applicant/primitives";
-import { isSampleClient } from "@/lib/client/service";
+import { useIsPhone } from "@/components/talent-phone/kit";
 import { PersonPhoto } from "../PersonPhoto";
+import { PcFeedback } from "../phone/PcRate";
 import { PageError, PageSkeleton } from "../recruitment/states";
+import { AREAS, LEVELS, STAR, WORD, monthName, saveRating, shortDate, useRatings, type Level, type Row } from "./ratings";
 
-type Level = "great" | "good" | "needs_work";
-type Rating = { overall: number; punctuality: Level; service: Level; teamwork: Level; note: string; at: string };
-type Row = { personId: string; name: string; role: string; outletName: string; since: string; rating: Rating | null };
-type Load = { status: "loading" } | { status: "error" } | { status: "ready"; month: string; items: Row[] };
-
-const LEVELS: { key: Level; label: string }[] = [
-  { key: "great", label: "Great" },
-  { key: "good", label: "Good" },
-  { key: "needs_work", label: "Needs work" },
-];
-const AREAS: { key: "punctuality" | "service" | "teamwork"; label: string }[] = [
-  { key: "punctuality", label: "Punctuality" },
-  { key: "service", label: "Guest service" },
-  { key: "teamwork", label: "Teamwork" },
-];
-const WORD = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
-
-const thisMonthISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-};
-const monthName = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { month: "long" }) : "");
-const shortDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
-
-let SAMPLE: Row[] = [
-  { personId: "s-1", name: "Chioma Okafor", role: "Waitress", outletName: "Main restaurant", since: "2026-03-02", rating: { overall: 5, punctuality: "great", service: "great", teamwork: "great", note: "Guests ask for her by name.", at: new Date().toISOString() } },
-  { personId: "s-2", name: "Ibrahim Sule", role: "Bartender", outletName: "Bar", since: "2026-05-11", rating: null },
-  { personId: "s-3", name: "Halima Musa", role: "Hostess", outletName: "Front of house", since: "2026-08-01", rating: null },
-];
-
-function useRatings(): Load & { reload: () => void } {
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [tick, setTick] = useState(0);
-  const reload = useCallback(() => setTick((t) => t + 1), []);
-  useEffect(() => {
-    let on = true;
-    if (isSampleClient()) {
-      Promise.resolve().then(() => { if (on) setLoad({ status: "ready", month: thisMonthISO(), items: SAMPLE }); });
-      return () => { on = false; };
-    }
-    fetch("/api/client/ratings", { cache: "no-store", credentials: "same-origin" })
-      .then((r) => r.json())
-      .then((j: { ok?: boolean; month?: string; items?: Row[] }) => {
-        if (!on) return;
-        if (j.ok === true && Array.isArray(j.items)) setLoad({ status: "ready", month: j.month || thisMonthISO(), items: j.items });
-        else setLoad({ status: "error" });
-      })
-      .catch(() => { if (on) setLoad({ status: "error" }); });
-    return () => { on = false; };
-  }, [tick]);
-  return { ...load, reload };
-}
-
-const STAR = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z";
 function Stars({ n, size = 18 }: { n: number; size?: number }) {
   return (
     <span className="inline-flex gap-[3px]" role="img" aria-label={`${n} out of 5`}>
@@ -75,6 +23,13 @@ function Stars({ n, size = 18 }: { n: number; size?: number }) {
       ))}
     </span>
   );
+}
+
+/** Phones get the phone page (../phone/PcRate.tsx); desktop keeps this page unchanged. */
+export function FeedbackPage() {
+  const phone = useIsPhone();
+  if (phone === null) return <PageSkeleton title="Staff feedback" label="Loading staff feedback" blocks={[110, 360]} />;
+  return phone ? <PcFeedback /> : <FeedbackBody />;
 }
 
 export function FeedbackBody() {
@@ -161,22 +116,9 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
     if (!ready || busy) return;
     setBusy(true);
     setError("");
-    const body = { personId: row.personId, overall, punctuality: areas.punctuality, service: areas.service, teamwork: areas.teamwork, note: note.trim() };
-    if (isSampleClient()) {
-      SAMPLE = SAMPLE.map((s) => (s.personId === row.personId ? { ...s, rating: { ...(body as Omit<Rating, "at">), at: new Date().toISOString() } } : s));
-      onSaved();
-      return;
-    }
-    try {
-      const res = await fetch("/api/client/ratings", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: { code?: string } };
-      if (j.ok === true) onSaved();
-      else if (j.error?.code === "already_rated") { setError("This month's rating is already saved and can't be changed."); setBusy(false); }
-      else { setError("We couldn't save this rating. Please try again."); setBusy(false); }
-    } catch {
-      setError("We couldn't reach Beeliv. Check your connection and try again.");
-      setBusy(false);
-    }
+    const failed = await saveRating(row.personId, { overall, punctuality: areas.punctuality as Level, service: areas.service as Level, teamwork: areas.teamwork as Level, note });
+    if (failed === null) onSaved();
+    else { setError(failed); setBusy(false); }
   };
 
   return (

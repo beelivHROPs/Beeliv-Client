@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { PtBell, PtChip, PtIcon, type PtTone } from "@/components/talent-phone/kit";
 import { dayMonth, formatClock, formatPercent, isDate, NOT_SET, todayISO, weekday } from "@/lib/client/format";
 import { DEPARTMENT_LABEL, SHIFTS } from "@/lib/client/labels";
@@ -9,6 +9,9 @@ import { useUrlParams } from "@/lib/client/url-state";
 import type { AttendanceStatus, ComplianceState, WorkforceMemberDetail } from "@/lib/client/types";
 import { PersonPhoto } from "../PersonPhoto";
 import { PcDocList } from "./PcDocList";
+import { isSampleClient } from "@/lib/client/service";
+import { monthName, sampleRowFor, useRatings, type Row } from "../feedback/ratings";
+import { PcRateSheet, PcStars } from "./PcRate";
 
 /** "8am" / "4:30pm", the artifact's short clock. */
 const short = (t: string) => formatClock(t).replace(":00", "").replace(" AM", "am").replace(" PM", "pm");
@@ -39,6 +42,7 @@ const ICON = {
   cal: ico(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></>),
   doc: ico(<><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></>),
   hist: ico(<><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7" /><path d="M4 4v4.7h4.7M12 8v4l3 2" /></>),
+  star: ico(<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1 5.5-4.9-2.7L7.1 19l1-5.5L4 9.7 9.6 9z" />),
 };
 
 type View = "assignment" | "attendance" | "shifts" | "documents" | "history";
@@ -60,6 +64,11 @@ export function PcStaff({ data }: { data: WorkforceMemberDetail }) {
   const s = SHIFTS[m.shift];
   const next = data.upcomingSchedule[0];
   const docState = (["outstanding", "update-required", "expiring"] as const).find((st) => data.documents.some((d) => d.state === st)) ?? (data.documents.length ? "complete" : null);
+  const ratings = useRatings();
+  const [rating, setRating] = useState(false);
+  // This person's row in this month's staff feedback (PC_Rate). Prototype: any sample profile gets one.
+  const rateRow: Row | null = ratings.status !== "ready" ? null : isSampleClient() ? sampleRowFor(m, data.outletName) : ratings.items.find((r) => r.placementIds?.includes(m.id)) ?? null;
+  const month = ratings.status === "ready" ? monthName(ratings.month) : "";
   const open = (v: View | null) => {
     url.set({ view: v ?? undefined });
     window.scrollTo(0, 0);
@@ -210,8 +219,20 @@ export function PcStaff({ data }: { data: WorkforceMemberDetail }) {
               {PtIcon.chev(18)}
             </button>
           ))}
+          {rateRow ? (
+            <button type="button" className="pt-row w-full text-left" onClick={() => setRating(true)}>
+              {ICON.star}
+              <span className="min-w-0 flex-1">
+                <span className="pt-nm">Staff feedback</span>
+                <span className="pt-sub">{rateRow.rating ? `Rated for ${month}` : `Rate ${first} for ${month}`}</span>
+              </span>
+              {rateRow.rating ? <PcStars n={rateRow.rating.overall} size={14} /> : <PtChip tone="wn">Rate</PtChip>}
+              {PtIcon.chev(18)}
+            </button>
+          ) : null}
         </div>
       </div>
+      {rating && rateRow ? <PcRateSheet key={rateRow.personId} row={rateRow} month={month} onClose={() => setRating(false)} onSaved={() => { setRating(false); ratings.reload(); }} /> : null}
       <div className="pt-foot">
         <Link href="/client/support?reason=Staff%20concern" className="pt-pbtn flex items-center justify-center text-white!">Contact Beeliv about {first}</Link>
       </div>
