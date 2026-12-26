@@ -57,7 +57,8 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
 
   const points = useMemo<TrendPoint[]>(
     () =>
-      days.map((d) => ({
+      // A day with nobody due (only leave, or no shifts) has no rate: leave it out instead of plotting 0%.
+      days.filter((d) => (live ? d.present + d.late + d.absent : d.scheduled) > 0).map((d) => ({
         id: d.date,
         label: weekday(d.date),
         sub: dayMonth(d.date),
@@ -107,11 +108,13 @@ export function AttendanceAnalytics({ f, clear }: { f: AnalyticsFilters; clear: 
           />
           <div className="grid grid-cols-1 gap-4 min-[1101px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1101px]:gap-5">
             <AnalyticsPanel title="Attendance rate by day" subtitle={live ? "Share of staff due who came, on time or late" : "Share of scheduled staff who were present"} href={attendanceHref()} hrefLabel="View records">
-              <TrendChart
+              {points.length === 0 ? (
+                <p className="m-0 py-10 text-center text-[14px] text-(--ap-muted)">No attendance to chart for these days yet.</p>
+              ) : <TrendChart
                 points={points}
                 height={phone ? 190 : 240}
                 summary={`Attendance rate by day, ${dayMonth(first.date)} to ${dayMonth(last.date)}. Latest day ${dayMonth(last.date)}: ${formatPercent(rate(last))}.`}
-              />
+              />}
             </AnalyticsPanel>
             <AnalyticsPanel title="Attendance breakdown" subtitle={`${dayMonth(first.date)} to ${dayMonth(last.date)}`}>
               <div className="flex flex-col items-center gap-4">
