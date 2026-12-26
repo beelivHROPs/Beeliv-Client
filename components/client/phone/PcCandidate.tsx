@@ -12,6 +12,8 @@ import type { CandidateDetail, CandidateFeedback } from "@/lib/client/types";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { PersonPhoto } from "../PersonPhoto";
 import { PcDocList } from "./PcDocList";
+import { SENT_COLORS, SubmittedMark } from "@/components/applicant/apply/SubmittedMark";
+import { playAdminSound } from "@/lib/admin/sound";
 import { candidateChip } from "./PcRecruitment";
 
 const svg = (d: ReactNode) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -109,6 +111,7 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
   const [pick, setPick] = useState<CandidateFeedback | null>(candidate.feedback);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const changed = pick !== null && pick !== candidate.feedback;
   const text = comment.trim();
 
@@ -117,9 +120,11 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
     setBusy(true);
     try {
       await service.submitCandidateFeedback(scope, candidate.id, { feedback: changed ? pick! : undefined, comment: text || undefined });
-      toast.add({ title: changed ? SENT[pick!] : "Comment sent", type: "success", data: changed && pick === "interested" ? { sound: "approved" } : changed && pick === "not-suitable" ? { sound: "rejected" } : undefined });
+      // Lead 2026-12-26: a short success moment (calm mark, Client wine) instead of a toast; the sound stays.
+      if (changed && pick === "interested") playAdminSound("approved");
+      else if (changed && pick === "not-suitable") playAdminSound("rejected");
       setComment("");
-      onClose();
+      setDone(changed ? SENT[pick!] : "Comment sent");
     } catch (e) {
       toast.add({ title: errorMessage(e) || "We couldn't send your feedback", type: "error" });
     } finally {
@@ -127,8 +132,23 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
     }
   }
 
+  const close = () => {
+    setDone(null);
+    onClose();
+  };
+  if (done)
+    return (
+      <PtSheet title="Your feedback" open={open} onClose={close} foot={<button type="button" className="pt-pbtn w-full" onClick={close}>Done</button>}>
+        <div className="flex flex-col items-center gap-2 pt-2 pb-4 text-center" role="status">
+          <SubmittedMark label={done} colors={SENT_COLORS.wine} size={112} />
+          <b className="mt-1 font-[family-name:var(--font-phone-serif)] text-[22px] font-semibold">{done}</b>
+          <span className="text-[14.5px] text-(--pt-muted)">Beeliv HR sees it on {candidate.name.split(" ")[0]}&apos;s profile.</span>
+        </div>
+      </PtSheet>
+    );
+
   return (
-    <PtSheet title="Your feedback" open={open} onClose={onClose} foot={<button type="button" className="pt-pbtn w-full" disabled={busy || (!changed && !text)} onClick={() => void send()}>{busy ? "Sending…" : "Send feedback"}</button>}>
+    <PtSheet title="Your feedback" open={open} onClose={close} foot={<button type="button" className="pt-pbtn w-full" disabled={busy || (!changed && !text)} onClick={() => void send()}>{busy ? "Sending…" : "Send feedback"}</button>}>
       <div role="radiogroup" aria-label="Your feedback" className="flex flex-col gap-2.5">
         {CHOICES.map((c) => {
           const on = pick === c.key;

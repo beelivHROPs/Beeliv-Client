@@ -190,6 +190,7 @@ export function PcAttendance({
                 </div>
               )}
             </section>
+            <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a tile to see only those staff. Tap a person to see their times. If someone could not scan, confirm them under To confirm.</p>
           </>
         ) : null}
       </div>

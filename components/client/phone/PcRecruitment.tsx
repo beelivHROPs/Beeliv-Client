@@ -106,6 +106,7 @@ export function PcRecruitment({ list, openRoles, filter, onFilter, outletName }:
               </section>
             ))}
             {shown.length > 12 ? <button type="button" className="pt-link" onClick={() => setAll((v) => !v)}>{all ? "Show less" : `Show all ${shown.length}`}</button> : null}
+            <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a candidate to see their profile and give Beeliv your answer.</p>
           </>
         )}
       </div>
