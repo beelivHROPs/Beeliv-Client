@@ -438,6 +438,8 @@ html[data-staff-theme="dark"] .pt-staff-sheet section[aria-labelledby] { backgro
 /* Client app (Stage 3, artifact PC_* screens): same phone kit in Client wine, warm white page. */
 .client-theme { --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
 .client-theme .pt { --pt-bg: #f8f8fa; --pt-violet: #6f294f; --pt-plum: #4a1834; --pt-tint: #efdde7; --pt-lav: #f3e2eb; --pt-lav2: #f3e2eb; }
+/* A main button that can't be used yet looks it (lead 2026-12-27: Save looked tappable when nothing had changed). */
+.client-theme .pt .pt-pbtn:disabled { opacity: .45; box-shadow: none; cursor: default; transform: none; }
 
 
 /* ==================================================================

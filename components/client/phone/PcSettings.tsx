@@ -167,6 +167,7 @@ function Profile({ details, session, back }: { details: ClientContactDetails; se
       setSaved(next);
       setTried(false);
       toast.add({ title: "Profile saved", type: "success" });
+      back(); // back to Account & settings, so it is clear the save went through
     } catch (e) {
       toast.add({ title: "We couldn't save that", description: errorMessage(e), type: "error" });
     } finally {
