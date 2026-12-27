@@ -181,7 +181,8 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
         {!gate && !pathname.startsWith("/client/setup") && !setupLocked && phone ? <PcNav pathname={pathname} moreActive={moreActive} counts={counts} /> : null}
         {!gate && !pathname.startsWith("/client/setup") && !setupLocked && !phone && <MobileBottomNav pathname={pathname} moreActive={moreActive} unread={unread} counts={counts} session={session} outletName={scopeLabel(outlet.scope, outlet)} />}
         {/* Support chat: corner button on every page, panel, folded bar (components/shared/support-chat). */}
-        {!gate && !ptPage && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
+        {/* Phones: no floating chat button anywhere (lead 2026-12-23; Support is in More). Shown once we know it is desktop, so it never flashes on a phone. */}
+        {!gate && phone === false && !pathname.startsWith("/client/setup") && !setupLocked && <ClientSupportChat raised={SHOW_PROTOTYPE_CONTROLS} />}
         <ConfirmHost />
       </div>
     </MotionRoot>
