@@ -252,7 +252,7 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
   },
   getWorkforceRequestReasons: async () => (await liveRequests()).reasons,
   // Setup is complete for anyone who reaches the Client screens (the real setup flow lives at /client/setup).
-  // Settings shows the person's REAL name; job title, phone and preferences are not served yet, so they are empty.
+  // Settings shows the person's REAL name, job title, phone and preferences (client-portal-profile.sql).
   async getOnboarding() {
     const p = await portal();
     return {
@@ -275,6 +275,10 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
     // phone_in_use never says whose number it is (lib/shared/error-messages.ts).
     if (!j?.ok) throw errorFromReply(j, undefined, { invalid_request: "Check the details and try again.", unavailable: "We couldn't save that. Please try again." });
     cached = null; // reload the saved values
-    return this.getOnboarding();
+    const saved = await this.getOnboarding();
+    // Tell open screens (Settings, header name) to refetch quietly. Without this, Settings kept the details it loaded
+    // first, so a saved job title looked lost when Profile was reopened (lead 2026-12-27).
+    for (const l of listeners) l("notifications");
+    return saved;
   },
 };
