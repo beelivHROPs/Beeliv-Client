@@ -508,3 +508,8 @@ html[data-client-theme="dark"] .client-theme .pt-sheet { background: #1e171b; co
 html[data-client-theme="dark"] .client-theme .pt-sheet-grab { background: #4a3a44; }
 html[data-client-theme="dark"] .client-theme .pt .pt-sheet-x { background: #2a2126; }
 html[data-client-theme="dark"] .client-theme .pt .pt-sheet-row { border-bottom-color: #362a31; }
+/* More page rows (same build as Admin / Talent). The wine person card keeps its colour. */
+html[data-client-theme="dark"] .client-theme .pt .pt-more-row { color: #f4eef1; border-top-color: #362a31; }
+html[data-client-theme="dark"] .client-theme .pt :is(.pt-more-h, .pt-more-line) { color: #b3a3ac; }
+html[data-client-theme="dark"] .client-theme .pt .pt-more-me { background: #6f294f; }
+html[data-client-theme="dark"] .client-theme .pt .pt-more-out { color: #ffb3bd; }
