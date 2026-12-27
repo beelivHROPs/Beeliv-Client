@@ -1,5 +1,6 @@
 import { PageSkeleton } from "@/components/client/recruitment/states";
+import { PhoneOr, PcListSk } from "@/components/client/phone/PcSkeletons";
 
 export default function Loading() {
-  return <PageSkeleton title="Documents & Compliance" label="Loading compliance" blocks={[240, 380, 130]} />;
+  return <PhoneOr phone={<PcListSk title="Documents & compliance" />}><PageSkeleton title="Documents & Compliance" label="Loading compliance" blocks={[240, 380, 130]} /></PhoneOr>;
 }
