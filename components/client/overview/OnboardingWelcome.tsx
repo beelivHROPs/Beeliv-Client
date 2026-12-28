@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { GettingStartedCard, type GettingStartedItem } from "@/components/shared/setup/GettingStarted";
 import { useOnboarding } from "@/lib/client/hooks";
 import type { OnboardingItemId } from "@/lib/client/types";
@@ -25,4 +26,29 @@ export function OnboardingWelcome() {
     return s ? [{ id: i.id, title: s.title, why: s.why, done: i.done, href: s.href, actionLabel: s.action }] : [];
   });
   return <GettingStartedCard items={items} />;
+}
+
+/**
+ * Phone Home: the same steps as one compact card under the greeting (header first, rule 1). One button opens
+ * the next step that isn't done. Renders nothing while loading, on failure or once everything is done.
+ */
+export function PcGettingStarted() {
+  const { data: ob } = useOnboarding();
+  if (!ob || ob.status === "complete") return null;
+  const items = ob.items.flatMap((i) => (STEPS[i.id] ? [{ ...STEPS[i.id]!, done: i.done }] : []));
+  const next = items.find((i) => !i.done);
+  if (!items.length || !next) return null;
+  const done = items.filter((i) => i.done).length;
+  return (
+    <section aria-label="Finish your profile" className="pt-card flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-(--pt-lav) text-[14px] font-bold text-(--pt-violet) tabular-nums">{done}/{items.length}</span>
+        <span className="min-w-0">
+          <b className="block text-[15px]">Finish your profile</b>
+          <span className="block text-[13px] text-(--pt-muted)">Up next: {next.title}</span>
+        </span>
+      </div>
+      <Link href={next.href} className="pt-pbtn">{next.action}</Link>
+    </section>
+  );
 }

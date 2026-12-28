@@ -24,12 +24,14 @@ const LIST = 8;
  * (photo, name, document · expiry, status chip) opening the staff member; the note that identity and banking stay
  * with Beeliv. A tile narrows the list to that status.
  */
-export function PcCompliance({ items, counts, filter, onFilter, outletName }: {
+export function PcCompliance({ items, counts, filter, onFilter, outletName, empty }: {
   items: ComplianceItem[];
   counts: { complete: number; expiring: number; outstanding: number };
   filter: ComplianceFilter;
   onFilter: (f: ComplianceFilter) => void;
   outletName: (id: string) => string;
+  /** No records yet ("none") or not allowed ("restricted"): same header and note, one message card, no tiles or pills. */
+  empty?: "none" | "restricted";
 }) {
   const [all, setAll] = useState(false);
   const match = (i: ComplianceItem) => (filter === "all" ? true : filter === "attention" ? i.state !== "complete" : i.state === filter);
@@ -48,6 +50,13 @@ export function PcCompliance({ items, counts, filter, onFilter, outletName }: {
         <PtBell />
       </div>
       <div className="pt-body" style={{ gap: 14 }}>
+        {empty ? (
+          <div className="pt-card flex flex-col gap-1.5 px-5 py-6">
+            <b className="block text-[16px]">{empty === "restricted" ? "Compliance isn't shared with you" : "No documents yet"}</b>
+            <span className="block text-[14px] leading-[1.45] text-(--pt-muted)">{empty === "restricted" ? "Ask your account owner or Beeliv if you need to see staff documents." : "When Beeliv places staff with you, their work documents, like food handler certificates, show here."}</span>
+          </div>
+        ) : (
+        <>
         <div role="group" aria-label="Show" className="flex gap-2">
           {tiles.map((t) => (
             <button key={t.key} type="button" aria-pressed={filter === t.key} onClick={() => pick(filter === t.key ? "attention" : t.key)} className="min-w-0 flex-1 rounded-2xl px-2.5 py-3 text-center" style={{ background: t.bg, boxShadow: filter === t.key ? `inset 0 0 0 2px ${t.fg}` : undefined }}>
@@ -84,6 +93,8 @@ export function PcCompliance({ items, counts, filter, onFilter, outletName }: {
         )}
 
         {rows.length ? <p className="m-0 px-1 text-[13px] leading-[1.45] text-(--pt-muted)">Tap a tile or filter to change the list. Tap a person to open their documents.</p> : null}
+        </>
+        )}
 
         <div className="flex items-start gap-2.5 rounded-2xl bg-[#f5ecd8] px-3.5 py-3 text-[13.5px] leading-snug text-[#7a5d1e]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px shrink-0"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>

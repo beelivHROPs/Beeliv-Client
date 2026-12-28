@@ -51,7 +51,8 @@ export function OverviewBody() {
   return (
     <div className="calm-client flex flex-col gap-5 min-[768px]:gap-4">
       {/* New client: the non-blocking "Getting started" card above the Overview; renders nothing once everything is done. */}
-      <OnboardingWelcome />
+      {/* Phones show it as a compact card under the greeting instead (PcGettingStarted in PcHome). */}
+      <div className="empty:hidden max-[767px]:hidden"><OnboardingWelcome /></div>
       {/* Live: payroll due within 3 days or overdue (renders nothing otherwise). */}
       {/* Desktop only: phones follow the approved PC_Home, whose payroll tile shows the next payroll. */}
       <div className="max-[767px]:hidden"><PayrollBanner /></div>
