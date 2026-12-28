@@ -131,15 +131,15 @@ export function PcConfirm({
                 colors={SENT_COLORS.wine}
                 size={124}
               />
-              <b className="mt-2 font-[family-name:var(--font-phone-serif)] text-[24px] font-semibold">
+              <b style={{ ["--d" as string]: "700ms" } as React.CSSProperties} className="ap-seq mt-2 font-[family-name:var(--font-phone-serif)] text-[24px] font-semibold">
                 {outOnly ? "Time out saved" : `${first} marked as here`}
               </b>
-              <span className="text-[15px] text-(--pt-muted)">
+              <span style={{ ["--d" as string]: "780ms" } as React.CSSProperties} className="ap-seq text-[15px] text-(--pt-muted)">
                 Beeliv sees it as Confirmed by manager.
               </span>
             </div>
             <div className="pt-foot">
-              <button type="button" className="pt-pbtn" onClick={onClose}>
+              <button type="button" style={{ ["--d" as string]: "880ms" } as React.CSSProperties} className="ap-seq pt-pbtn" onClick={onClose}>
                 Done
               </button>
             </div>
