@@ -19,6 +19,7 @@ import { ConversationThread } from "../support/ConversationThread";
 import { BackRow, PageError, PageSkeleton } from "../recruitment/states";
 import { PcRequest } from "../phone/PcRequests";
 import { REQUEST_STATUS_LABEL, REQUEST_STEPS, RequestStatusChip } from "./meta";
+import { PhoneOr, PcDetailSk } from "@/components/client/phone/PcSkeletons";
 
 const BACK = (
   <BackRow>
@@ -41,11 +42,9 @@ export function RequestDetailBody({ id }: { id: string }) {
 
   if (status === "loading")
     return (
-      <PageSkeleton
-        title="Workforce request"
-        label="Loading request"
-        blocks={[130, 220, 160]}
-      />
+      <PhoneOr phone={<PcDetailSk title="Request" href="/client/requests" />}>
+        <PageSkeleton title="Workforce request" label="Loading request" blocks={[130, 220, 160]} />
+      </PhoneOr>
     );
   if (status === "error")
     return (

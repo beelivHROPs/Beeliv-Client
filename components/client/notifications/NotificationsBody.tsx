@@ -29,6 +29,7 @@ import { useClientLive } from "@/components/client/ClientLiveBoot";
 import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
 import { setSoundPrefs, useSoundPrefs } from "@/lib/admin/sound";
 import { PcNotifications } from "@/components/client/phone/PcNotifications";
+import { PhoneOr, PcListSk } from "@/components/client/phone/PcSkeletons";
 
 /** Prototype DK_N_client right column: only real, saved settings (Sound is this device's sound switch). */
 function ClientAlerts() {
@@ -84,15 +85,17 @@ function SampleNotificationsBody() {
         className={
           status === "ready"
             ? "w-full max-[767px]:hidden min-[1000px]:hidden"
-            : "w-full"
+            : status === "loading" ? "w-full max-[767px]:hidden" : "w-full"
         }
       >
         <PageHeading title="Notifications" />
       </div>
       {status === "loading" ? (
-        <div className="w-full">
-          <NotificationSkeleton />
-        </div>
+        <PhoneOr phone={<PcListSk title="Notifications" href="/client" />}>
+          <div className="w-full">
+            <NotificationSkeleton />
+          </div>
+        </PhoneOr>
       ) : status === "error" || status === "restricted" ? (
         <div className="w-full">
           <NotificationError
@@ -163,15 +166,17 @@ function LiveNotificationsBody() {
         className={
           live.status === "ready"
             ? "w-full max-[767px]:hidden min-[1000px]:hidden"
-            : "w-full"
+            : live.status === "loading" ? "w-full max-[767px]:hidden" : "w-full"
         }
       >
         <PageHeading title="Notifications" />
       </div>
       {live.status === "loading" ? (
-        <div className="w-full">
-          <NotificationSkeleton />
-        </div>
+        <PhoneOr phone={<PcListSk title="Notifications" href="/client" />}>
+          <div className="w-full">
+            <NotificationSkeleton />
+          </div>
+        </PhoneOr>
       ) : live.status === "error" || live.status === "restricted" ? (
         <div className="w-full">
           <NotificationError

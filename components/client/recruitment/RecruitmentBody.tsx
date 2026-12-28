@@ -20,6 +20,7 @@ import { FeedbackChip, POSITION_STATE_TONE } from "./meta";
 import { PageError, PageSkeleton } from "./states";
 import { CANDIDATE_FILTERS, type CandidateFilter } from "./filters";
 import { PcRecruitment } from "../phone/PcRecruitment";
+import { PhoneOr, PcTabListSk } from "@/components/client/phone/PcSkeletons";
 
 const LABEL: Record<CandidateFilter, string> = {
   all: "All",
@@ -54,7 +55,7 @@ export function RecruitmentBody({ initialFilter }: { initialFilter: CandidateFil
   const phone = useIsPhone();
   const showOutlet = outlet.outlets.length > 1 && outlet.scope === "all";
 
-  if (summary.status === "loading" || cands.status === "loading") return <PageSkeleton title="Recruitment / Candidates" label="Loading recruitment" blocks={[180, 420]} />;
+  if (summary.status === "loading" || cands.status === "loading") return <PhoneOr phone={<PcTabListSk title="Recruitment" />}><PageSkeleton title="Recruitment / Candidates" label="Loading recruitment" blocks={[180, 420]} /></PhoneOr>;
   if (summary.status === "error" || cands.status === "error") {
     return (
       <PageError

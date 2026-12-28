@@ -22,6 +22,7 @@ import { StickyActionBar } from "@/components/shared/mobile/StickyActionBar";
 import { ClientDocumentActions } from "../compliance/DocumentActions";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { PcCandidate } from "../phone/PcCandidate";
+import { PhoneOr, PcDetailSk } from "@/components/client/phone/PcSkeletons";
 
 const BACK = (
   <BackRow>
@@ -50,7 +51,7 @@ export function CandidateDetailBody({ id }: { id: string }) {
   const live = useClientLive();
   const outlet = useOutletState();
 
-  if (status === "loading") return <PageSkeleton title="Candidate" label="Loading candidate" blocks={[150, 200, 260]} />;
+  if (status === "loading") return <PhoneOr phone={<PcDetailSk title="Candidate" href="/client/recruitment" />}><PageSkeleton title="Candidate" label="Loading candidate" blocks={[150, 200, 260]} /></PhoneOr>;
   if (status === "error") return <PageError heading="Candidate" title="We couldn't load this candidate" retry={retry} />;
   if (!data) {
     return (
