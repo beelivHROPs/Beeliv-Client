@@ -22,6 +22,7 @@ import { StatusMark } from "@/components/admin/standard/StatusMark";
 import { AnalyticsPanel, ChartEmptyState } from "../charts";
 import { NoStaffYet, WorkforceError, WorkforceSkeleton } from "./WorkforceStates";
 import { PcWorkforce } from "../phone/PcWorkforce";
+import { PhoneOr, PcTabListSk } from "@/components/client/phone/PcSkeletons";
 
 const PAGE = 20;
 const ALL = "all";
@@ -81,7 +82,7 @@ export function WorkforceBody() {
     ...(allOutlets ? [{ key: "outlet", title: "Outlet", value: outletId, onChange: (v: string) => setFilter({ outlet: v }), options: [{ value: ALL, label: "All outlets" }, ...outlet.outlets.map((o) => ({ value: o.id, label: o.name }))] }] : []),
   ];
 
-  if (status === "loading") return <WorkforceSkeleton />;
+  if (status === "loading") return <PhoneOr phone={<PcTabListSk title="My Workforce" />}><WorkforceSkeleton /></PhoneOr>;
   if (status === "error" || status === "restricted") return <WorkforceError retry={retry} />;
 
   const subtitle = allOutlets ? "Search and review the staff Beeliv has placed across your outlets." : "Search and review the staff Beeliv has placed at this outlet.";

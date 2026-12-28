@@ -12,6 +12,7 @@ import { useClientSession, useOnboarding } from "@/lib/client/hooks";
 import { PcSettings } from "./phone/PcSettings";
 import { useSignOut } from "./ClientShell";
 import { AccessSection, AppearanceSection, HelpSection, NotificationsSection, PrivacySection, ProfileSection, SecuritySection, WorkspaceSection } from "./settings/sections";
+import { PhoneOr, PcPlainSk } from "@/components/client/phone/PcSkeletons";
 
 /**
  * Client account settings (project lead, 2026-09-30, locked spec). Same pattern
@@ -63,7 +64,7 @@ export function SettingsBody() {
   }, [ready, phone]);
 
   const subtitle = "Manage your account, preferences and Client workspace.";
-  if (ob.status === "loading" || session.status === "loading") return <SettingsSkeleton />;
+  if (ob.status === "loading" || session.status === "loading") return <PhoneOr phone={<PcPlainSk title="Account & settings" />}><SettingsSkeleton /></PhoneOr>;
   if (!ob.data || !session.data) {
     return (
       <div>

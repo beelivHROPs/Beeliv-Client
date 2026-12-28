@@ -14,6 +14,7 @@ import { PersonPhoto } from "../PersonPhoto";
 import { PcFeedback } from "../phone/PcRate";
 import { PageError, PageSkeleton } from "../recruitment/states";
 import { AREAS, LEVELS, STAR, WORD, monthName, saveRating, shortDate, useRatings, type Level, type Row } from "./ratings";
+import { PhoneOr, PcListSk } from "@/components/client/phone/PcSkeletons";
 
 function Stars({ n, size = 18 }: { n: number; size?: number }) {
   return (
@@ -28,7 +29,7 @@ function Stars({ n, size = 18 }: { n: number; size?: number }) {
 /** Phones get the phone page (../phone/PcRate.tsx); desktop keeps this page unchanged. */
 export function FeedbackPage() {
   const phone = useIsPhone();
-  if (phone === null) return <PageSkeleton title="Staff feedback" label="Loading staff feedback" blocks={[110, 360]} />;
+  if (phone === null) return <PhoneOr phone={<PcListSk title="Staff feedback" />}><PageSkeleton title="Staff feedback" label="Loading staff feedback" blocks={[110, 360]} /></PhoneOr>;
   return phone ? <PcFeedback /> : <FeedbackBody />;
 }
 
@@ -36,7 +37,7 @@ export function FeedbackBody() {
   const data = useRatings();
   const [rating, setRating] = useState<Row | null>(null);
 
-  if (data.status === "loading") return <PageSkeleton title="Staff feedback" label="Loading staff feedback" blocks={[110, 360]} />;
+  if (data.status === "loading") return <PhoneOr phone={<PcListSk title="Staff feedback" />}><PageSkeleton title="Staff feedback" label="Loading staff feedback" blocks={[110, 360]} /></PhoneOr>;
   if (data.status === "error") return <PageError heading="Staff feedback" title="We couldn't load your staff" retry={data.reload} />;
 
   const month = monthName(data.month);

@@ -17,6 +17,7 @@ import { ClientDocumentActions } from "../compliance/DocumentActions";
 import { useClientLive } from "../ClientLiveBoot";
 import { StaffPayrollPanel } from "../payroll/StaffPayrollPanel";
 import { PcStaff } from "../phone/PcStaff";
+import { PhoneOr, PcDetailSk } from "@/components/client/phone/PcSkeletons";
 
 const COMPLIANCE_LABEL: Record<ComplianceState, string> = { complete: "Complete", outstanding: "Outstanding", "update-required": "Update required", expiring: "Expiring soon" };
 const COMPLIANCE_TONE: Record<ComplianceState, ChipTone> = { complete: "ok", outstanding: "bad", "update-required": "warn", expiring: "warn" };
@@ -73,7 +74,7 @@ export function StaffDetailBody({ id }: { id: string }) {
   // instead of an empty period that reads like a real record.
   const live = useClientLive();
 
-  if (status === "loading") return <DetailSkeleton />;
+  if (status === "loading") return <PhoneOr phone={<PcDetailSk title="Staff" href="/client/workforce" />}><DetailSkeleton /></PhoneOr>;
   if (status === "error" || status === "restricted") {
     return (
       <div>

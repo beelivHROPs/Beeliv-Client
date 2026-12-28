@@ -18,6 +18,7 @@ import { HeroCard } from "@/components/shared/premium";
 import { RequestStatusChip, RequestStatusWord } from "./meta";
 import { RequestForm } from "./RequestForm";
 import { PcRequests } from "../phone/PcRequests";
+import { PhoneOr, PcListSk } from "@/components/client/phone/PcSkeletons";
 
 /**
  * Workforce Requests (brief section 16): the Client tells Beeliv what staff it
@@ -47,11 +48,9 @@ export function RequestsBody({ initialOpen }: { initialOpen: boolean }) {
 
   if (status === "loading" && !data)
     return (
-      <PageSkeleton
-        title="Workforce Requests"
-        label="Loading requests"
-        blocks={[110, 380]}
-      />
+      <PhoneOr phone={<PcListSk title="Workforce requests" />}>
+        <PageSkeleton title="Workforce Requests" label="Loading requests" blocks={[110, 380]} />
+      </PhoneOr>
     );
   if (status === "error")
     return (

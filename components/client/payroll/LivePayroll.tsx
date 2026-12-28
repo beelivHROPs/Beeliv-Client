@@ -8,11 +8,12 @@ import { naira, PAYROLL_STATUS_LABEL, payrollInScope, type PayrollPeriod, type P
 import { useUrlParams } from "@/lib/client/url-state";
 import { StatusChip, type ChipTone } from "../StatusChip";
 import { AnalyticsPanel } from "../charts";
-import { ClientEmpty, PageState } from "../states";
+import { ClientEmpty, ClientPageSkeleton, PageState } from "../states";
 import { dayMonthLong, PayrollDueBanner, urgentPeriod } from "./PayrollDueBanner";
 import { InvoiceActions, PayrollInvoice } from "./PayrollInvoice";
 import { PeriodSheet } from "./PeriodSheet";
 import { useLivePayroll } from "./useLivePayroll";
+import { PhoneOr, PcListSk } from "@/components/client/phone/PcSkeletons";
 
 export const PAYROLL_TONE: Record<PayrollShownStatus, ChipTone> = { due: "info", overdue: "bad", reported: "warn", paid: "ok" };
 
@@ -52,7 +53,7 @@ export function LivePayroll() {
   };
 
   return (
-    <PageState status={status} title="Payroll" what="your payroll" retry={retry} layout="cards" empty={<><PageHeading title="Payroll" /><ClientEmpty kind="payroll" /></>}>
+    <PageState status={status} title="Payroll" what="your payroll" retry={retry} layout="cards" skeleton={<PhoneOr phone={<PcListSk title="Payroll" tiles={2} rows={4} />}><ClientPageSkeleton title="Payroll" layout="cards" /></PhoneOr>} empty={<><PageHeading title="Payroll" /><ClientEmpty kind="payroll" /></>}>
       {selected ? (
         <div className="flex flex-col gap-4 min-[768px]:gap-5">
           {banner ? <PayrollDueBanner p={banner} link={false} /> : null}
