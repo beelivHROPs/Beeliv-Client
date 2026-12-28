@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { PtAvatar, PtBell, PtChip, PtIcon, type PtTone } from "@/components/talent-phone/kit";
 import { useAttendanceRecords, useClientSession, useComplianceSummary, usePayrollVisibility, useRecentActivity, useRecruitmentSummary, useScheduleCoverage, useWorkforceDistribution } from "@/lib/client/hooks";
 import { dayMonth, formatClockRange, greetingForNow, timeAgo, todayISO } from "@/lib/client/format";
-import { attendanceHref, complianceHref, recruitmentHref, requestHref, SCHEDULES_HREF, staffHref } from "@/lib/client/links";
+import { attendanceHref, complianceHref, NEW_REQUEST_HREF, recruitmentHref, requestHref, SCHEDULES_HREF, staffHref } from "@/lib/client/links";
 import { SHIFTS } from "@/lib/client/labels";
 import type { AttendanceRecord, AttendanceStatus, ClientOverview } from "@/lib/client/types";
 import { usePilotHidden } from "@/lib/pilot/context";
@@ -59,6 +59,83 @@ function Head({ title, href, link }: { title: string; href?: string; link?: stri
 
 function Tile({ bg, fg, icon }: { bg: string; fg: string; icon: React.ReactNode }) {
   return <span className="flex size-10 flex-none items-center justify-center rounded-xl" style={{ background: bg, color: fg }}>{icon}</span>;
+}
+
+/** Greeting header shared by both phone Homes. */
+function PcHomeHead({ ov }: { ov: ClientOverview }) {
+  const { data: session } = useClientSession();
+  const live = useClientLive();
+  const own = useOwnPhoto("client", live);
+  return (
+    <div className="pt-top gap-3">
+      <Link href="/client/settings" aria-label="Your account">
+        <PtAvatar size={48} src={own ?? session?.user.avatarUrl ?? null} />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <span className="block text-[13.5px] text-(--pt-muted)">{greetingForNow()}</span>
+        <h1 className="pt-h1 truncate text-[25px]!">{ov.greetingName}</h1>
+      </div>
+      <Link href="/client/search" className="pt-rb" aria-label="Search">{PtIcon.search(18)}</Link>
+      <PtBell />
+    </div>
+  );
+}
+
+const NEXT_STEPS = [
+  ["Beeliv assigns your staff", "Your Beeliv team places people at your outlet. You can ask for the roles you need."],
+  ["Schedules appear", "Shifts and coverage show up as soon as they are planned."],
+  ["Attendance starts showing", "Once your team clocks in, you see who is on shift, late or away."],
+] as const;
+
+/**
+ * Phone Home for an account that is set up but has no staff yet (desktop: FreshBanner + WhatHappensNext + TeamCard).
+ * Same sections, phone style: greeting header, the profile card, one welcome card, the three next steps, your Beeliv team.
+ */
+export function PcFreshHome({ ov }: { ov: ClientOverview }) {
+  return (
+    <div className="pt">
+      <PcHomeHead ov={ov} />
+      <div className="pt-body" style={{ gap: 14 }}>
+        <span className="-mt-1 text-[13.5px] font-bold text-(--pt-ink-2)">{ov.scopeLabel}</span>
+        <PcGettingStarted />
+
+        <div className="relative overflow-hidden rounded-[24px] bg-[#6f294f] p-[18px] text-white shadow-[0_18px_34px_-18px_rgba(74,24,52,.55)]">
+          <span aria-hidden="true" className="absolute -top-10 -right-10 size-[150px] rounded-full border-[1.5px] border-[rgba(214,190,130,.45)]" />
+          <div className="relative text-[12px] font-bold tracking-[.07em] text-[#e9d7a6] uppercase">Getting you ready</div>
+          <div className="relative mt-2 text-[20px] leading-tight font-bold text-white">Your team will appear here</div>
+          <p className="relative mt-1 mb-0 text-[14px] leading-snug text-white/90">Beeliv is getting {ov.scopeLabel} ready. Tell us the roles you need and we take it from there.</p>
+          <div className="relative mt-3.5 flex items-center gap-3">
+            <Link href={NEW_REQUEST_HREF} className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[14.5px] font-bold text-[#6f294f]!">Request staff</Link>
+            <Link href="/client/support" className="inline-flex h-11 items-center px-2 text-[14.5px] font-bold text-white!">Contact Beeliv</Link>
+          </div>
+        </div>
+
+        <h2 className="pt-h2 mt-1">What happens next</h2>
+        <div className="pt-card overflow-hidden">
+          {NEXT_STEPS.map(([title, text], i) => (
+            <div key={title} className="pt-row items-start py-3">
+              <span className="flex size-8 flex-none items-center justify-center rounded-full bg-(--pt-lav) text-[13px] font-bold text-(--pt-violet)">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="pt-nm">{title}</span>
+                <span className="block text-[13px] leading-snug text-(--pt-muted)">{text}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-card">
+          <Link href="/client/support" className="pt-row">
+            <PtAvatar size={40} src={ov.team.photoUrl ?? null} />
+            <span className="min-w-0 flex-1">
+              <span className="pt-nm">{ov.team.name}</span>
+              <span className="pt-sub">Your Beeliv team · {ov.team.role}</span>
+            </span>
+            <span className="text-[14px] font-bold text-(--pt-violet)">Contact</span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function PcHome({ ov }: { ov: ClientOverview }) {

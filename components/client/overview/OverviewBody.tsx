@@ -14,7 +14,7 @@ import { OnboardingWelcome } from "./OnboardingWelcome";
 import { ComplianceCard, PayrollCard } from "./OpsCards";
 import { OverviewError, OverviewSkeleton } from "./OverviewStates";
 import { PayrollBanner } from "./PayrollBanner";
-import { PcHome } from "../phone/PcHome";
+import { PcFreshHome, PcHome } from "../phone/PcHome";
 import { RecruitmentCard } from "./RecruitmentCard";
 import { CoverageCard, WeekStripCard } from "./ScheduleCards";
 import { WorkforceToday } from "./WorkforceToday";
@@ -58,9 +58,13 @@ export function OverviewBody() {
       <div className="max-[767px]:hidden"><PayrollBanner /></div>
       {empty ? (
         <>
-          <FreshBanner ov={ov} firstOutlet={outlet.outlets[0] ?? null} />
-          <WhatHappensNext />
-          <TeamCard team={ov.team} />
+          {/* Phones: their own no-staff Home (PcFreshHome); the desktop cards below are unchanged. */}
+          <div className="min-[768px]:hidden"><PcFreshHome ov={ov} /></div>
+          <div className="flex flex-col gap-5 max-[767px]:hidden min-[768px]:gap-4">
+            <FreshBanner ov={ov} firstOutlet={outlet.outlets[0] ?? null} />
+            <WhatHappensNext />
+            <TeamCard team={ov.team} />
+          </div>
         </>
       ) : (
         <>
