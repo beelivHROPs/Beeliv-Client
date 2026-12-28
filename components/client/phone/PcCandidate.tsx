@@ -52,6 +52,8 @@ export function PcCandidate({ data, outletName }: { data: CandidateDetail; outle
           </span>
         </div>
 
+        <InterviewCard data={data} />
+
         {data.interviewSummary ? (
           <div className="rounded-[18px] bg-[#f5ecd8] p-3.5">
             <div className="text-[12px] font-bold tracking-[.06em] text-[#7a5d1e] uppercase">Written by Beeliv HR</div>
@@ -109,22 +111,26 @@ export function PcCandidate({ data, outletName }: { data: CandidateDetail; outle
 function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: () => void; candidate: CandidateDetail }) {
   const scope = useOutletScope();
   const [pick, setPick] = useState<CandidateFeedback | null>(candidate.feedback);
+  const [join, setJoin] = useState<boolean | null>(candidate.interviewJoin ?? null);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const changed = pick !== null && pick !== candidate.feedback;
+  const asking = pick === "interview-requested";
+  // Asking for an interview needs the answer to "Do you want to join it?"; changing only that answer re-sends it.
+  const changed = pick !== null && (pick !== candidate.feedback || (asking && join !== (candidate.interviewJoin ?? null)));
   const text = comment.trim();
+  const ready = (changed && (!asking || join !== null)) || (!changed && !!text);
 
   async function send() {
-    if (scope === null || busy || (!changed && !text)) return;
+    if (scope === null || busy || !ready) return;
     setBusy(true);
     try {
-      await service.submitCandidateFeedback(scope, candidate.id, { feedback: changed ? pick! : undefined, comment: text || undefined });
+      await service.submitCandidateFeedback(scope, candidate.id, { feedback: changed ? pick! : undefined, comment: text || undefined, ...(changed && asking && join !== null ? { join } : {}) });
       // Lead 2026-12-26: a short success moment (calm mark, Client wine) instead of a toast; the sound stays.
       if (changed && pick === "interested") playAdminSound("approved");
       else if (changed && pick === "not-suitable") playAdminSound("rejected");
       setComment("");
-      setDone(changed ? SENT[pick!] : "Comment sent");
+      setDone(changed ? (asking ? (join ? "Interview requested. You'll join it" : "Interview requested") : SENT[pick!]) : "Comment sent");
     } catch (e) {
       toast.add({ title: errorMessage(e) || "We couldn't send your feedback", type: "error" });
     } finally {
@@ -148,7 +154,7 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
     );
 
   return (
-    <PtSheet title="Your feedback" open={open} onClose={close} foot={<button type="button" className="pt-pbtn w-full" disabled={busy || (!changed && !text)} onClick={() => void send()}>{busy ? "Sending…" : "Send feedback"}</button>}>
+    <PtSheet title="Your feedback" open={open} onClose={close} foot={<button type="button" className="pt-pbtn w-full" disabled={busy || !ready} onClick={() => void send()}>{busy ? "Sending…" : "Send feedback"}</button>}>
       <div role="radiogroup" aria-label="Your feedback" className="flex flex-col gap-2.5">
         {CHOICES.map((c) => {
           const on = pick === c.key;
@@ -165,9 +171,93 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
             </button>
           );
         })}
+        {asking ? (
+          <div className="mt-1 flex flex-col gap-2">
+            <b id="pc-fb-join" className="text-[15px]">Do you want to join it?</b>
+            <div role="radiogroup" aria-labelledby="pc-fb-join" className="grid grid-cols-2 gap-2">
+              {[{ v: true, t: "Yes, I'll join" }, { v: false, t: "No, Beeliv runs it" }].map((o) => (
+                <button key={o.t} type="button" role="radio" aria-checked={join === o.v} onClick={() => setJoin(o.v)} className={`h-12 rounded-2xl text-[14.5px] font-bold ${join === o.v ? "border-2 border-(--pt-violet) bg-[#f8f1f5] text-(--pt-ink)" : "border border-[#e3dde6] bg-white text-(--pt-ink-2)"}`}>
+                  {o.t}
+                </button>
+              ))}
+            </div>
+            <span className="text-[13px] text-(--pt-muted)">{join === true ? "You get the time and the link, and a reminder the day before." : join === false ? "Beeliv interviews them and sends you the summary." : "Choose one."}</span>
+          </div>
+        ) : null}
         <label className="sr-only" htmlFor="pc-fb-comment">Comment for Beeliv HR</label>
         <textarea id="pc-fb-comment" rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment for Beeliv HR (optional)" className="pt-fld h-auto! min-h-[76px] w-full py-3! text-[16px]" />
       </div>
     </PtSheet>
+  );
+}
+
+const MODE_LABEL = { in_person: "In person", phone: "Phone call", video: "Video call" } as const;
+const whenOf = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/**
+ * The interview the Client asked for: waiting for a time, booked (Join / Can't make it when they join), or done.
+ * Place and link only reach the Client when they join (the database leaves them out otherwise).
+ */
+function InterviewCard({ data }: { data: CandidateDetail }) {
+  const scope = useOutletScope();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const iv = data.interview ?? null;
+  if (!iv && data.feedback !== "interview-requested") return null;
+
+  async function decline() {
+    if (scope === null || busy || !iv) return;
+    setBusy(true);
+    try {
+      await service.declineCandidateInterview(scope, data.id, note);
+      setOpen(false);
+      setNote("");
+      toast.add({ title: "Beeliv HR is told. They'll send a new time.", type: "success" });
+    } catch (e) {
+      toast.add({ title: errorMessage(e) || "That wasn't sent", type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!iv)
+    return (
+      <div className="pt-card px-4 py-3.5">
+        <b className="block text-[15px]">Interview requested</b>
+        <span className="mt-0.5 block text-[14px] leading-snug text-(--pt-muted)">{data.interviewJoin ? "Beeliv is booking a time. You'll get the time and the link." : "Beeliv is booking it and will send you the summary."}</span>
+      </div>
+    );
+
+  const link = iv.mode === "video" && iv.location && /^https:\/\//i.test(iv.location) ? iv.location : null;
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h2 className="pt-h2">{iv.state === "completed" ? "Interview done" : "Interview booked"}</h2>
+      <div className="pt-card">
+        <div className="pt-kv"><span>When</span><b>{whenOf(iv.startsAt)}</b></div>
+        <div className="pt-kv"><span>How</span><b>{MODE_LABEL[iv.mode]}, {iv.durationMins} min</b></div>
+        {iv.clientJoins && iv.location && !link ? <div className="pt-kv"><span>Where</span><b>{iv.location}</b></div> : null}
+        <div className="pt-kv"><span>You</span><b>{iv.clientJoins ? "Joining" : "Beeliv runs it"}</b></div>
+        {iv.state === "completed" ? <div className="pt-kv"><span>Result</span><b>{iv.outcome === "passed" ? "Passed" : iv.outcome === "not_passed" ? "Not passed" : "Recorded"}</b></div> : null}
+      </div>
+      {iv.state === "scheduled" && iv.clientJoins ? (
+        iv.declined ? (
+          <p role="status" className="m-0 rounded-2xl bg-[#f5ecd8] px-4 py-3 text-[14px] leading-snug text-(--pt-ink)">You said you can&apos;t make it. Beeliv will send a new time.</p>
+        ) : (
+          <div className="flex gap-2">
+            {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="pt-pbtn flex-1">Join the call</a> : null}
+            <button type="button" aria-haspopup="dialog" className={`pt-gbtn h-12! rounded-3xl! ${link ? "" : "flex-1"}`} onClick={() => setOpen(true)}>Can&apos;t make it</button>
+          </div>
+        )
+      ) : null}
+      {iv.state === "scheduled" && !iv.clientJoins ? <span className="text-[13px] text-(--pt-muted)">Beeliv sends you the summary after.</span> : null}
+      <PtSheet title="Can't make it?" open={open} onClose={() => setOpen(false)} foot={<button type="button" className="pt-pbtn w-full" disabled={busy} onClick={() => void decline()}>{busy ? "Sending…" : "Tell Beeliv"}</button>}>
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[14.5px] leading-snug text-(--pt-muted)">Beeliv HR is told and picks a new time with you.</span>
+          <label className="sr-only" htmlFor="pc-iv-note">A better time (optional)</label>
+          <textarea id="pc-iv-note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="A better time (optional)" className="pt-fld h-auto! min-h-[76px] w-full py-3! text-[16px]" />
+        </div>
+      </PtSheet>
+    </section>
   );
 }

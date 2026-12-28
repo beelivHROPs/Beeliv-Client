@@ -240,6 +240,24 @@ export interface CandidateDetail extends CandidateReview {
   interviewSummary: string;
   documents: string[];
   comments: CandidateComment[];
+  /** "Do you want to join it?" when the Client asked for an interview. null = not asked. */
+  interviewJoin?: boolean | null;
+  /** The interview Beeliv booked after the Client asked (latest booked or done one). */
+  interview?: CandidateInterview | null;
+}
+
+/** A Client-requested interview. `location` (place or link) is only there when the Client joins. */
+export interface CandidateInterview {
+  id: string;
+  state: "scheduled" | "completed";
+  startsAt: string;
+  durationMins: number;
+  mode: "in_person" | "phone" | "video";
+  location: string | null;
+  clientJoins: boolean;
+  /** The Client said they can't make it; Beeliv picks a new time. */
+  declined: boolean;
+  outcome: "passed" | "not_passed" | null;
 }
 
 /** Client feedback informs Beeliv; it never approves or hires. */
@@ -247,6 +265,8 @@ export interface CandidateFeedbackInput {
   /** Omit to add a comment without changing the decision. */
   feedback?: CandidateFeedback;
   comment?: string;
+  /** With "interview-requested": the Client joins the interview (true) or Beeliv runs it (false). */
+  join?: boolean;
 }
 
 export interface NewWorkforceRequest {

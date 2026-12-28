@@ -1,7 +1,7 @@
 /** Candidates and open roles, LIVE (POST /api/client/candidates/*, docs/contracts/client-recruitment.sql). Reshapes only. */
 import { errorFromReply, networkError } from "../shared/error-messages";
 import { toISODate } from "./format";
-import type { CandidateDetail, CandidateFeedback, CandidateFeedbackInput, OutletScope, RecruitmentPosition, RecruitmentSummary } from "./types";
+import type { CandidateDetail, CandidateFeedback, CandidateInterview, CandidateFeedbackInput, OutletScope, RecruitmentPosition, RecruitmentSummary } from "./types";
 
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
@@ -27,6 +27,19 @@ function toCandidate(raw: unknown): CandidateDetail {
     id: str(c.id), name: str(c.name) || "Candidate", position: str(c.position), outletId: str(c.outletId), submittedOn: day(c.sharedAt), experienceSummary: years ? `Experience: ${years}` : "",
     skills: arr(c.skills).map(str).filter(Boolean), feedback: FEEDBACK.find((f) => f === c.feedback) ?? null, profileSummary: str(c.profileSummary), interviewSummary: str(c.interviewSummary) || "Beeliv has not added one yet.",
     documents: arr(c.documents).map(str).filter(Boolean), comments: arr(c.comments).map((x) => { const m = rec(x); return { id: str(m.id), text: str(m.text), createdOn: day(m.at) }; }),
+    interviewJoin: typeof c.interviewJoin === "boolean" ? c.interviewJoin : null, interview: toInterview(c.interview),
+  };
+}
+
+const MODES = ["in_person", "phone", "video"] as const;
+function toInterview(raw: unknown): CandidateInterview | null {
+  const i = rec(raw);
+  const state = i.state === "scheduled" || i.state === "completed" ? i.state : null;
+  const mode = MODES.find((m) => m === i.mode);
+  if (!str(i.id) || !state || !mode || Number.isNaN(Date.parse(str(i.startsAt)))) return null;
+  return {
+    id: str(i.id), state, startsAt: str(i.startsAt), durationMins: num(i.durationMins) || 45, mode, location: str(i.location) || null, clientJoins: i.clientJoins === true,
+    declined: i.declined === true, outcome: i.outcome === "passed" || i.outcome === "not_passed" ? i.outcome : null,
   };
 }
 
@@ -52,5 +65,9 @@ export async function liveRecruitment(scope: OutletScope): Promise<RecruitmentSu
   return { awaitingFeedback: within(d.candidates, scope).filter((c) => c.feedback === null).length, openPositions: positions.reduce((n, p) => n + p.openings, 0), positions };
 }
 export async function sendCandidateFeedback(id: string, input: CandidateFeedbackInput): Promise<void> {
-  await post("feedback", { id, ...(input.feedback ? { feedback: input.feedback } : {}), ...(input.comment?.trim() ? { comment: input.comment.trim() } : {}) });
+  await post("feedback", { id, ...(input.feedback ? { feedback: input.feedback } : {}), ...(input.comment?.trim() ? { comment: input.comment.trim() } : {}), ...(input.feedback === "interview-requested" && typeof input.join === "boolean" ? { join: input.join } : {}) });
+}
+/** "Can't make it": Beeliv HR is told and picks a new time. */
+export async function declineCandidateInterview(id: string, note: string): Promise<void> {
+  await post("interview-decline", { id, ...(note.trim() ? { note: note.trim() } : {}) });
 }

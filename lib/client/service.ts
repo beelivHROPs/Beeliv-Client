@@ -62,6 +62,7 @@ export const getDocuments = (scope: OutletScope) => adapter.getDocuments(scope);
 
 export const getCandidate = (scope: OutletScope, id: string) => adapter.getCandidate(scope, id);
 export const submitCandidateFeedback = (scope: OutletScope, id: string, input: CandidateFeedbackInput) => adapter.submitCandidateFeedback(scope, id, input);
+export const declineCandidateInterview = (scope: OutletScope, id: string, note: string) => adapter.declineCandidateInterview(scope, id, note);
 export const getWorkforceRequest = (scope: OutletScope, id: string) => adapter.getWorkforceRequest(scope, id);
 export const createWorkforceRequest = (scope: OutletScope, input: NewWorkforceRequest) => adapter.createWorkforceRequest(scope, input);
 export const getWorkforceRequestReasons = () => adapter.getWorkforceRequestReasons();

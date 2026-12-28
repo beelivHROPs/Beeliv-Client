@@ -34,7 +34,7 @@ import { errorFromReply, isKnownErrorCode, networkError, replyCode } from "../..
 import {
   complianceSummary, createLiveRequest, department, DEPT_LABEL, liveCompliance, liveRequests, markLiveRequestSeen, scopedRequests,
 } from "../requests-live";
-import { liveCandidate, liveCandidates, liveRecruitment, sendCandidateFeedback } from "../candidates-live";
+import { declineCandidateInterview, liveCandidate, liveCandidates, liveRecruitment, sendCandidateFeedback } from "../candidates-live";
 import { livePayroll, payrollInScope } from "../payroll-live";
 
 type PortalOutlet = { outletId: string; outletName: string; clientId: string; clientName: string; city: string };
@@ -237,6 +237,10 @@ export const liveClientAdapter: ClientAnalyticsAdapter = {
   getCandidate: (scope, id) => liveCandidate(scope, id),
   submitCandidateFeedback: async (_scope, id, input) => {
     await sendCandidateFeedback(id, input);
+    listeners.forEach((l) => l("reset"));
+  },
+  declineCandidateInterview: async (_scope, id, note) => {
+    await declineCandidateInterview(id, note);
     listeners.forEach((l) => l("reset"));
   },
   async getWorkforceRequest(scope, id) {
