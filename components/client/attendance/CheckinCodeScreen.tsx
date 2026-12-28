@@ -41,10 +41,9 @@ export function CheckinCodeScreen() {
         <span className="h-[22px] w-px bg-[#e6dfdb]" aria-hidden="true" />
         <span className="text-[14px] font-bold text-[#625a64]">Staff check-in</span>
         <span className="flex-1" />
-        <Link href="/client/attendance" className="inline-flex h-[42px] items-center gap-2 rounded-full border border-[#e6dfdb] bg-white px-4 text-[14px] font-extrabold text-[#1f1a20]! hover:bg-[#faf6f8]">
+        <Link href="/client/attendance" aria-label="Exit full screen" className="inline-flex h-[42px] items-center gap-2 rounded-full border border-[#e6dfdb] bg-white px-4 text-[14px] font-extrabold text-[#1f1a20]! hover:bg-[#faf6f8] max-[767px]:w-[42px] max-[767px]:justify-center max-[767px]:px-0">
           <X className="size-4" aria-hidden="true" />
           <span className="max-[767px]:hidden">Exit full screen</span>
-          <span className="min-[768px]:hidden">Close</span>
         </Link>
       </div>
       {outletId ? <Code outletId={outletId} outletName={name} /> : <PickOutlet outlets={outlet.outlets} onPick={setPicked} />}

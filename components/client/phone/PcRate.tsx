@@ -14,6 +14,7 @@ import { PtChip, PtIcon } from "@/components/talent-phone/kit";
 import { toast } from "@/components/ui/toast";
 import { AREAS, LEVELS, STAR, WORD, monthName, saveRating, shortDate, useRatings, type Level, type Row } from "../feedback/ratings";
 import { PersonPhoto } from "../PersonPhoto";
+import { X } from "@/components/applicant/icons";
 
 export function PcStars({ n, size = 16 }: { n: number; size?: number }) {
   return (
@@ -77,6 +78,9 @@ export function PcRateSheet({ row, month, onClose, onSaved }: { row: Row; month:
                 <b className="block truncate text-[16px]">{locked ? `${first}'s rating · ${month}` : `Rate ${first} · ${month}`}</b>
                 <span className="block truncate text-[13px] text-(--pt-muted)">{[row.role, row.outletName].filter(Boolean).join(" · ")}</span>
               </span>
+              <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--pt-muted)">
+                <X className="size-5" aria-hidden="true" />
+              </button>
             </div>
 
             <div className="flex items-center gap-3" role="radiogroup" aria-label="Overall rating">
@@ -125,13 +129,11 @@ export function PcRateSheet({ row, month, onClose, onSaved }: { row: Row; month:
             </p>
             {error ? <p role="alert" className="m-0 text-[14px] font-semibold text-[#b4233c]">{error}</p> : null}
           </div>
-          <div className="pt-sheet-foot">
-            {locked ? (
-              <button type="button" className="pt-pbtn w-full" onClick={onClose}>Close</button>
-            ) : (
+          {locked ? null : (
+            <div className="pt-sheet-foot">
               <button type="button" className="pt-pbtn w-full disabled:opacity-50" disabled={!ready || busy} onClick={save}>{busy ? "Saving…" : "Save rating"}</button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>,

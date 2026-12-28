@@ -186,14 +186,12 @@ function RateSheet({ row, month, onClose, onSaved }: { row: Row; month: string; 
             <p className="text-[13.5px] text-(--ap-muted)">{locked ? `Rated ${shortDate(r?.at ?? "")}. Saved ratings can't be changed. Beeliv sees this; ${first} doesn't.` : <>Beeliv sees this. {first} doesn&rsquo;t see your rating or note. Once saved, this month&rsquo;s rating can&rsquo;t be changed.</>}</p>
             {error ? <p role="alert" className="text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
           </div>
-          <div className="flex gap-3 border-t border-(--ap-line) px-6 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
-            {locked ? <Dialog.Close className="ap-btn ap-btn-p flex-1">Close</Dialog.Close> : (
-              <>
-                <Dialog.Close className="ap-btn ap-btn-o flex-1">Cancel</Dialog.Close>
-                <button type="button" onClick={save} disabled={!ready || busy} className="ap-btn ap-btn-p flex-1 disabled:opacity-50">{busy ? "Saving…" : "Save rating"}</button>
-              </>
-            )}
-          </div>
+          {locked ? null : (
+            <div className="flex gap-3 border-t border-(--ap-line) px-6 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+              <Dialog.Close className="ap-btn ap-btn-o flex-1">Cancel</Dialog.Close>
+              <button type="button" onClick={save} disabled={!ready || busy} className="ap-btn ap-btn-p flex-1 disabled:opacity-50">{busy ? "Saving…" : "Save rating"}</button>
+            </div>
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
