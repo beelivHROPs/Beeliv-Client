@@ -119,7 +119,7 @@ export type Fixture = {
   requiredByOutlet: Record<string, Record<ShiftKey, number>>;
   requests: WorkforceRequest[];
   candidates: CandidateReview[];
-  candidateExtras: Record<string, Pick<CandidateDetail, "profileSummary" | "interviewSummary" | "documents" | "comments">>;
+  candidateExtras: Record<string, Pick<CandidateDetail, "profileSummary" | "interviewSummary" | "documents" | "comments" | "interviewJoin" | "interview">>;
   screening: Record<string, number>;
   payroll: PayrollEntry[];
 };
@@ -265,7 +265,7 @@ export function getFixture(): Fixture {
   });
   const candidates: CandidateReview[] = [
     cand(1, "Ifeoma Nwosu", "Restaurant Supervisor", "kalina-abuja", 2, "6 years in full-service restaurants", ["Team leadership", "Guest relations", "Rota planning"]),
-    cand(2, "Kelechi Obi", "Restaurant Supervisor", "kalina-abuja", 2, "4 years, hotel dining rooms", ["Service standards", "Training", "POS systems"]),
+    cand(2, "Kelechi Obi", "Restaurant Supervisor", "kalina-abuja", 2, "4 years, hotel dining rooms", ["Service standards", "Training", "POS systems"], "interview-requested"),
     cand(3, "Adaeze Uche", "Restaurant Supervisor", "kalina-abuja", 2, "5 years, casual and fine dining", ["Floor management", "Complaint handling"]),
     cand(4, "Damilola Fashola", "Sous Chef", "kalina-lekki", 3, "7 years in hotel kitchens", ["Menu costing", "Team supervision", "HACCP"]),
     cand(5, "Chidi Onuoha", "Sous Chef", "kalina-lekki", 3, "5 years, restaurant kitchens", ["Grill and sauce", "Prep planning"]),
@@ -273,13 +273,18 @@ export function getFixture(): Fixture {
   ];
 
   // Detail shown on the candidate page (Beeliv-authorised fields only; document NAMES, never files).
-  const extra = (profileSummary: string, interviewSummary: string, documents: string[]) => ({ profileSummary, interviewSummary, documents, comments: [] });
+  const extra = (profileSummary: string, interviewSummary: string, documents: string[]): Fixture["candidateExtras"][string] => ({ profileSummary, interviewSummary, documents, comments: [] });
   const candidateExtras: Fixture["candidateExtras"] = {
     "cand-1": extra("Confident floor leader who has run busy dining rooms and trained new servers.", "Interviewed by Beeliv HR. Clear communicator with strong guest-handling examples. Assessment: recommended for review.", ["CV", "Food Handling Certificate", "Reference letter"]),
-    "cand-2": extra("Hotel-trained supervisor with a strong service-standards background.", "Interviewed by Beeliv HR. Calm under pressure; keen on training roles. Assessment: recommended for review.", ["CV", "Food Handling Certificate"]),
     "cand-3": extra("Experienced in both casual and fine dining floors; handles complaints well.", "Interviewed by Beeliv HR. Practical, people-first approach. Assessment: recommended for review.", ["CV", "Reference letter"]),
-    "cand-4": extra("Senior hotel-kitchen cook with menu costing and team supervision experience.", "Interviewed by Beeliv HR. Strong technical answers; practical kitchen assessment passed.", ["CV", "Food Safety Certificate", "Reference letter"]),
     "cand-5": extra("Restaurant-kitchen cook comfortable running a section.", "Interviewed by Beeliv HR. Good prep discipline; practical kitchen assessment passed.", ["CV", "Food Safety Certificate"]),
+    "cand-4": extra("Senior hotel-kitchen cook with menu costing and team supervision experience.", "Interviewed by Beeliv HR. Strong technical answers; practical kitchen assessment passed.", ["CV", "Food Safety Certificate", "Reference letter"]),
+    "cand-2": {
+      ...extra("Hotel-trained supervisor with a strong service-standards background.", "Interviewed by Beeliv HR. Calm under pressure; keen on training roles. Assessment: recommended for review.", ["CV", "Food Handling Certificate"]),
+      // Sample: the Client asked for an interview and joins it; Beeliv booked it two days out.
+      interviewJoin: true,
+      interview: { id: "civ-2", state: "scheduled", startsAt: `${addDays(today, 2)}T10:00:00+01:00`, durationMins: 45, mode: "video", location: "https://meet.google.com/abc-defg-hij", clientJoins: true, declined: false, outcome: null },
+    },
     "cand-6": extra("Large-volume production specialist from banqueting and catering.", "Interviewed by Beeliv HR. Reliable and organised; practical kitchen assessment passed.", ["CV", "Food Safety Certificate", "Reference letter"]),
   };
 

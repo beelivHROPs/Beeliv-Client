@@ -92,6 +92,8 @@ export interface ClientAnalyticsAdapter {
   getCandidate(scope: OutletScope, id: string): Promise<CandidateDetail | null>;
   /** Records Client feedback / a comment. Informs Beeliv only - never approves or hires. */
   submitCandidateFeedback(scope: OutletScope, id: string, input: CandidateFeedbackInput): Promise<void>;
+  /** The Client can't make the booked interview: Beeliv HR is told and rebooks. */
+  declineCandidateInterview(scope: OutletScope, id: string, note: string): Promise<void>;
   getWorkforceRequest(scope: OutletScope, id: string): Promise<WorkforceRequest | null>;
   /** Creates a Workforce Request for Beeliv HR to review. Never publishes a vacancy. */
   createWorkforceRequest(scope: OutletScope, input: NewWorkforceRequest): Promise<WorkforceRequest>;

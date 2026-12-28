@@ -50,8 +50,10 @@ export async function candidatesClient(action: string, input: Rec): Promise<Rec>
     case "list": return call("client", "candidate_client_list", {}, false);
     case "feedback": {
       const f = input.feedback == null ? null : ((["interested", "not-suitable", "interview-requested"] as const).find((x) => x === input.feedback) ?? bad());
-      return call("client", "candidate_client_feedback", { p_id: uuid(input.id), p_feedback: f, p_comment: input.comment ? text(input.comment, 1, 500) : null }, true);
+      if (input.join !== undefined && typeof input.join !== "boolean") bad();
+      return call("client", "candidate_client_feedback", { p_id: uuid(input.id), p_feedback: f, p_comment: input.comment ? text(input.comment, 1, 500) : null, p_join: typeof input.join === "boolean" ? input.join : null }, true);
     }
+    case "interview-decline": return call("client", "candidate_client_interview_decline", { p_id: uuid(input.id), p_note: input.note ? text(input.note, 1, 500) : null }, true);
     default: throw new AuthFailure("invalid_request", 404);
   }
 }

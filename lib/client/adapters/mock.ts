@@ -544,7 +544,7 @@ export const mockClientAdapter: ClientAnalyticsAdapter = {
     assertAuthorised(scope);
     const c = candidates(scope).find((x) => x.id === id);
     const extra = getFixture().candidateExtras[id];
-    return c && extra ? { ...c, ...extra, skills: [...c.skills], documents: [...extra.documents], comments: [...extra.comments] } : null;
+    return c && extra ? { ...c, ...extra, skills: [...c.skills], documents: [...extra.documents], comments: [...extra.comments], interview: extra.interview ? { ...extra.interview } : null } : null;
   },
 
   async submitCandidateFeedback(scope, id, input) {
@@ -554,8 +554,18 @@ export const mockClientAdapter: ClientAnalyticsAdapter = {
     const extra = getFixture().candidateExtras[id];
     if (!c || !extra) throw new Error("Candidate not found");
     if (input.feedback) c.feedback = input.feedback;
+    if (input.feedback === "interview-requested") extra.interviewJoin = input.join ?? false;
     const text = input.comment?.trim();
     if (text) extra.comments = [...extra.comments, { id: `cmt-${id}-${extra.comments.length + 1}`, text, createdOn: todayISO() }];
+    listeners.forEach((l) => l("notifications"));
+  },
+
+  async declineCandidateInterview(scope, id) {
+    await gate();
+    assertAuthorised(scope);
+    const extra = getFixture().candidateExtras[id];
+    if (!extra?.interview || extra.interview.state !== "scheduled") throw new Error("This interview can't be changed.");
+    extra.interview = { ...extra.interview, declined: true };
     listeners.forEach((l) => l("notifications"));
   },
 
