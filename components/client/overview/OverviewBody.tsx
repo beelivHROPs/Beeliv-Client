@@ -15,6 +15,7 @@ import { ComplianceCard, PayrollCard } from "./OpsCards";
 import { OverviewError, OverviewSkeleton } from "./OverviewStates";
 import { PayrollBanner } from "./PayrollBanner";
 import { PcFreshHome, PcHome } from "../phone/PcHome";
+import { PcHomeSk, PhoneOr } from "../phone/PcSkeletons";
 import { RecruitmentCard } from "./RecruitmentCard";
 import { CoverageCard, WeekStripCard } from "./ScheduleCards";
 import { WorkforceToday } from "./WorkforceToday";
@@ -44,7 +45,7 @@ export function OverviewBody() {
   const noData = useLiveNoData();
   const opsHidden = noData("/client/compliance") && noData("/client/payroll");
 
-  if (status === "loading" || onboarding.status === "loading") return <OverviewSkeleton />;
+  if (status === "loading" || onboarding.status === "loading") return <PhoneOr phone={<PcHomeSk />}><OverviewSkeleton /></PhoneOr>;
   if (status === "error" || !ov) return <OverviewError retry={retry} />;
 
   const empty = ov.metrics.activeStaff === 0;
