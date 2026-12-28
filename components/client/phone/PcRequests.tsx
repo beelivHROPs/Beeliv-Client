@@ -241,12 +241,12 @@ function PcRequestSent({ r, outlet, onBack }: { r: WorkforceRequest; outlet: str
     <div className="pt">
       <div className="flex min-h-[calc(100dvh-170px)] flex-col items-center justify-center gap-3 px-7 text-center">
         <SubmittedMark label="Request sent" colors={SENT_COLORS.wine} size={124} />
-        <b className="mt-2.5 font-[family-name:var(--font-phone-serif)] text-[25px] font-semibold">Request sent to Beeliv</b>
-        <span className="text-[15px] text-(--pt-muted)">{headcount(r.count, r.role)}{outlet ? ` for ${outlet}` : ""}. Beeliv HR will review it and keep you updated here.</span>
+        <b style={{ ["--d" as string]: "700ms" } as React.CSSProperties} className="ap-seq mt-2.5 font-[family-name:var(--font-phone-serif)] text-[25px] font-semibold">Request sent to Beeliv</b>
+        <span style={{ ["--d" as string]: "780ms" } as React.CSSProperties} className="ap-seq text-[15px] text-(--pt-muted)">{headcount(r.count, r.role)}{outlet ? ` for ${outlet}` : ""}. Beeliv HR will review it and keep you updated here.</span>
       </div>
       <div className="pt-foot stack">
-        <Link href={requestHref(r.id)} className="pt-pbtn">View request</Link>
-        <button type="button" className="pt-gbtn w-full" onClick={onBack}>Back to requests</button>
+        <Link href={requestHref(r.id)} style={{ ["--d" as string]: "880ms" } as React.CSSProperties} className="ap-seq pt-pbtn">View request</Link>
+        <button type="button" style={{ ["--d" as string]: "940ms" } as React.CSSProperties} className="ap-seq pt-gbtn w-full" onClick={onBack}>Back to requests</button>
       </div>
     </div>
   );

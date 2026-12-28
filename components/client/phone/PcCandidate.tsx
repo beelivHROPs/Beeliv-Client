@@ -141,8 +141,8 @@ function FeedbackSheet({ open, onClose, candidate }: { open: boolean; onClose: (
       <PtSheet title="Your feedback" open={open} onClose={close} foot={<button type="button" className="pt-pbtn w-full" onClick={close}>Done</button>}>
         <div className="flex flex-col items-center gap-2 pt-2 pb-4 text-center" role="status">
           <SubmittedMark label={done} colors={SENT_COLORS.wine} size={112} />
-          <b className="mt-1 font-[family-name:var(--font-phone-serif)] text-[22px] font-semibold">{done}</b>
-          <span className="text-[14.5px] text-(--pt-muted)">Beeliv HR sees it on {candidate.name.split(" ")[0]}&apos;s profile.</span>
+          <b style={{ ["--d" as string]: "700ms" } as React.CSSProperties} className="ap-seq mt-1 font-[family-name:var(--font-phone-serif)] text-[22px] font-semibold">{done}</b>
+          <span style={{ ["--d" as string]: "780ms" } as React.CSSProperties} className="ap-seq text-[14.5px] text-(--pt-muted)">Beeliv HR sees it on {candidate.name.split(" ")[0]}&apos;s profile.</span>
         </div>
       </PtSheet>
     );
