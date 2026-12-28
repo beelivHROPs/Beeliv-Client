@@ -19,6 +19,7 @@ import { usePilotHidden } from "@/lib/pilot/context";
 import { useOwnPhoto } from "@/lib/shared/own-photo";
 import { useClientLive, useLiveNoData } from "../ClientLiveBoot";
 import { PersonPhoto } from "../PersonPhoto";
+import { PcGettingStarted } from "../overview/OnboardingWelcome";
 
 const svg = (d: React.ReactNode, size = 20) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -108,6 +109,7 @@ export function PcHome({ ov }: { ov: ClientOverview }) {
 
       <div className="pt-body" style={{ gap: 14 }}>
         <span className="-mt-1 text-[13.5px] font-bold text-(--pt-ink-2)">{ov.scopeLabel}</span>
+        <PcGettingStarted />
 
         <div className="relative overflow-hidden rounded-[24px] bg-[#6f294f] p-[18px] text-white shadow-[0_18px_34px_-18px_rgba(74,24,52,.55)]">
           <span aria-hidden="true" className="absolute -top-10 -right-10 size-[150px] rounded-full border-[1.5px] border-[rgba(214,190,130,.45)]" />

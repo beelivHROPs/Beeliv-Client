@@ -74,14 +74,24 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
 
   const head = <PageHeading title="Documents & Compliance" subtitle="Operational documents for your staff, and who needs to act." right={<MoreActions actions={[{ label: "View compliance analytics", href: analyticsFamilyHref("compliance") }]} />} />;
 
+  // Phone (below 768px) keeps the approved PC_Compliance screen for empty and restricted too; desktop is unchanged.
+  const phoneEmpty = (kind: "none" | "restricted") => (
+    <div className="min-[768px]:hidden">
+      <PcCompliance items={[]} counts={{ complete: 0, expiring: 0, outstanding: 0 }} filter={filter} onFilter={setFilter} outletName={() => ""} empty={kind} />
+    </div>
+  );
+
   if (summary.status === "restricted" || docs.status === "restricted") {
     return (
-      <div>
-        {head}
-        <AnalyticsPanel title="Compliance">
-          <ChartRestrictedState what="Compliance information" />
-        </AnalyticsPanel>
-      </div>
+      <>
+        {phoneEmpty("restricted")}
+        <div className="max-[767px]:hidden">
+          {head}
+          <AnalyticsPanel title="Compliance">
+            <ChartRestrictedState what="Compliance information" />
+          </AnalyticsPanel>
+        </div>
+      </>
     );
   }
 
@@ -89,12 +99,15 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
   const list = docs.data ?? [];
   if (!data || data.total === 0 || list.length === 0) {
     return (
-      <div>
-        {head}
-        <AnalyticsPanel title="Compliance">
-          <ChartEmptyState icon={ShieldCheck} title="No compliance records yet" description="Once staff are assigned, their operational documents are tracked here." />
-        </AnalyticsPanel>
-      </div>
+      <>
+        {phoneEmpty("none")}
+        <div className="max-[767px]:hidden">
+          {head}
+          <AnalyticsPanel title="Compliance">
+            <ChartEmptyState icon={ShieldCheck} title="No compliance records yet" description="Once staff are assigned, their operational documents are tracked here." />
+          </AnalyticsPanel>
+        </div>
+      </>
     );
   }
 

@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { PtBell, PtChip, PtIcon } from "@/components/talent-phone/kit";
 import { DEPARTMENT_LABEL } from "@/lib/client/labels";
-import { staffHref } from "@/lib/client/links";
+import { NEW_REQUEST_HREF, staffHref } from "@/lib/client/links";
 import type { WorkforceMember } from "@/lib/client/types";
 import { PersonPhoto } from "../PersonPhoto";
 import { PtFiltersSheet, type PtFilterGroup } from "@/components/talent-phone/PtSheets";
-import { NoStaffYet } from "../workforce/WorkforceStates";
 
 const ALL = "all";
 
@@ -55,18 +54,22 @@ export function PcWorkforce({
 
       <div className="pt-body" style={{ gap: 14 }}>
         <p className="-mt-2 mb-0 text-[13.5px] text-(--pt-muted)">Staff placed at your outlets</p>
+        <div className="flex gap-2">
+          {tiles.map((t) => (
+            <div key={t.label} className="min-w-0 flex-1 rounded-2xl px-2.5 py-3 text-center" style={{ background: t.bg }}>
+              <b className="block text-[22px] tabular-nums" style={{ color: t.fg }}>{t.n}</b>
+              <span className="mt-0.5 block text-[12.5px] font-semibold text-(--pt-ink-2)">{t.label}</span>
+            </div>
+          ))}
+        </div>
         {empty ? (
-          <NoStaffYet />
+          <div className="pt-card flex flex-col gap-2 px-5 py-6">
+            <b className="block text-[16px]">No staff placed yet</b>
+            <span className="block text-[14px] leading-[1.45] text-(--pt-muted)">When Beeliv places staff with you, they show here with their role and outlet. Need people? Tell us who you&apos;re looking for.</span>
+            <Link href={NEW_REQUEST_HREF} className="pt-pbtn mt-2">Request staff</Link>
+          </div>
         ) : (
           <>
-            <div className="flex gap-2">
-              {tiles.map((t) => (
-                <div key={t.label} className="min-w-0 flex-1 rounded-2xl px-2.5 py-3 text-center" style={{ background: t.bg }}>
-                  <b className="block text-[22px] tabular-nums" style={{ color: t.fg }}>{t.n}</b>
-                  <span className="mt-0.5 block text-[12.5px] font-semibold text-(--pt-ink-2)">{t.label}</span>
-                </div>
-              ))}
-            </div>
 
             <label className="pt-search">
               {PtIcon.search(18)}
