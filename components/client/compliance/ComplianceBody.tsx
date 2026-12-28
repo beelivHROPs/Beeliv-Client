@@ -19,6 +19,7 @@ import { PageError, PageSkeleton } from "../recruitment/states";
 import { ClientDocumentActions } from "./DocumentActions";
 import { COMPLIANCE_FILTERS, type ComplianceFilter } from "./filters";
 import { PcCompliance } from "../phone/PcCompliance";
+import { PcListSk, PhoneOr } from "../phone/PcSkeletons";
 
 const STATE: { key: ComplianceState; label: string; color: string; tone: ChipTone }[] = [
   { key: "complete", label: "Complete", color: "var(--ap-ok)", tone: "ok" },
@@ -58,7 +59,7 @@ export function ComplianceBody({ initialFilter }: { initialFilter: ComplianceFil
   const phone = useIsPhone();
   const showOutlet = outlet.outlets.length > 1 && outlet.scope === "all";
 
-  if (summary.status === "loading" || docs.status === "loading") return <PageSkeleton title="Documents & Compliance" label="Loading compliance" blocks={[240, 380, 130]} />;
+  if (summary.status === "loading" || docs.status === "loading") return <PhoneOr phone={<PcListSk title="Documents & compliance" tiles={3} />}><PageSkeleton title="Documents & Compliance" label="Loading compliance" blocks={[240, 380, 130]} /></PhoneOr>;
   if (summary.status === "error" || docs.status === "error") {
     return (
       <PageError

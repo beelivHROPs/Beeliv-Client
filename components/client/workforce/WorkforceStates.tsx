@@ -3,7 +3,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { Plus, UsersRound } from "@/components/applicant/icons";
 import { PageHeading } from "@/components/applicant/primitives";
 import { NEW_REQUEST_HREF } from "@/lib/client/links";
-import { PhoneSkeleton } from "../phone";
+import { PcTabListSk } from "../phone/PcSkeletons";
 
 const sk = "ap-shimmer rounded-2xl";
 
@@ -11,7 +11,7 @@ const sk = "ap-shimmer rounded-2xl";
 export function WorkforceSkeleton() {
   return (
     <>
-      <PhoneSkeleton label="Loading Workforce" cards={5} />
+      <div className="min-[768px]:hidden"><PcTabListSk title="My Workforce" /></div>
       <div role="status" aria-busy="true" aria-label="Loading My Workforce" className="max-[767px]:hidden">
         <PageHeading title="My Workforce" subtitle="Search and review the staff Beeliv has placed at your outlets." />
         <div className="grid grid-cols-1 gap-4 min-[1241px]:grid-cols-12 min-[1241px]:gap-5">
