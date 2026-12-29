@@ -7,14 +7,15 @@ import { errorFromReply, networkError } from "../shared/error-messages";
 
 export type PayrollStatus = "due" | "reported" | "paid";
 export type PayrollShownStatus = PayrollStatus | "overdue";
-export type PayrollLine = { placementId: string; name: string; role: string; days: number | null; amount: number };
+/** amount = pay after deductions (what the client pays for this person); salary / allowances / deductions are its breakdown (totals, no reasons). */
+export type PayrollLine = { placementId: string; name: string; role: string; days: number | null; amount: number; salary: number; allowances: number; deductions: number };
 export type PayrollEvent = { action: string; at: string; by: string };
 /** The Beeliv account to pay into (payroll-account-cancel.sql); null until the Head of Operations sets it. */
 export type PayrollPayTo = { bankName: string; accountName: string; accountNumber: string; note: string };
 export type PayrollPeriod = {
   id: string; reference: string; clientName: string; outletId: string | null; outletName: string; label: string;
   periodStart: string; periodEnd: string; dueDate: string; status: PayrollStatus; shownStatus: PayrollShownStatus; daysLate: number;
-  fee: number; note: string; revision: number; staffPay: number; total: number; staffCount: number;
+  fee: number; feePercent: number | null; note: string; revision: number; staffPay: number; total: number; staffCount: number;
   paidAt: string; reportedAt: string; lastReminderAt: string; payTo: PayrollPayTo | null; lines: PayrollLine[]; history: PayrollEvent[];
 };
 
@@ -35,15 +36,22 @@ export function toPayrollPeriod(raw: unknown): PayrollPeriod | null {
   return {
     id: str(r.id), reference: str(r.reference), clientName: str(r.clientName), outletId: str(r.outletId) || null, outletName: str(r.outletName),
     label: str(r.label), periodStart: str(r.periodStart), periodEnd: str(r.periodEnd), dueDate: str(r.dueDate), status,
-    shownStatus: SHOWN.find((s) => s === r.shownStatus) ?? status, daysLate: num(r.daysLate), fee: num(r.fee), note: str(r.note),
-    revision: num(r.revision) || 1, staffPay: num(r.staffPay), total: num(r.total), staffCount: num(r.staffCount),
+    shownStatus: SHOWN.find((s) => s === r.shownStatus) ?? status, daysLate: num(r.daysLate), fee: r.feeKobo !== undefined ? num(r.feeKobo) / 100 : num(r.fee),
+    feePercent: r.feePercent === null || r.feePercent === undefined || r.feePercent === "" ? null : num(Number(r.feePercent)), note: str(r.note),
+    revision: num(r.revision) || 1, staffPay: num(r.staffPay), total: r.totalKobo !== undefined ? num(r.totalKobo) / 100 : num(r.total), staffCount: num(r.staffCount),
     paidAt: str(r.paidAt), reportedAt: str(r.reportedAt), lastReminderAt: str(r.lastReminderAt),
     payTo: ((t) => (t && str(t.accountNumber) ? { bankName: str(t.bankName), accountName: str(t.accountName), accountNumber: str(t.accountNumber), note: str(t.note) } : null))(rec(r.payTo)),
     lines: (Array.isArray(r.lines) ? r.lines : []).flatMap((x): PayrollLine[] => {
       const l = rec(x);
-      return l ? [{ placementId: str(l.placementId), name: str(l.name), role: str(l.role), days: typeof l.days === "number" ? l.days : null,
-        // What the client pays for this person: pay after any deductions (lead 2026-12-19), so the lines add up to the total.
-        amount: l.net !== undefined && l.net !== null ? num(l.net) : num(l.amount) }] : [];
+      if (!l) return [];
+      // What the client pays for this person: pay after any deductions (lead 2026-12-19), so the lines add up to the total.
+      // Kobo breakdown from payroll_ledger_3; older replies fall back to the naira fields (whole gross as salary).
+      const gross = l.amountKobo !== undefined ? num(l.amountKobo) / 100 : num(l.amount);
+      const amount = l.netKobo !== undefined ? num(l.netKobo) / 100 : l.net !== undefined && l.net !== null ? num(l.net) : gross;
+      return [{ placementId: str(l.placementId), name: str(l.name), role: str(l.role), days: typeof l.days === "number" ? l.days : null, amount,
+        salary: l.salaryKobo !== undefined ? num(l.salaryKobo) / 100 : gross,
+        allowances: l.allowancesKobo !== undefined ? num(l.allowancesKobo) / 100 : 0,
+        deductions: l.deductionsKobo !== undefined ? num(l.deductionsKobo) / 100 : Math.max(0, Math.round((gross - amount) * 100) / 100) }];
     }),
     history: (Array.isArray(r.history) ? r.history : []).flatMap((x): PayrollEvent[] => {
       const e = rec(x);
@@ -56,6 +64,11 @@ export function toPayrollPeriod(raw: unknown): PayrollPeriod | null {
 export function naira(n: number): string {
   const whole = Math.round(n * 100) % 100 === 0;
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(n);
+}
+
+/** "Beeliv service fee (10%)"; the % only when the period has one. */
+export function feeLabel(p: Pick<PayrollPeriod, "feePercent">): string {
+  return p.feePercent === null ? "Beeliv service fee" : `Beeliv service fee (${Number(p.feePercent.toFixed(2))}%)`;
 }
 
 /** In the user's outlet scope ("all", or one outlet). A whole-business period (no outlet) shows under every outlet. */
