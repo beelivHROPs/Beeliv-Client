@@ -163,7 +163,7 @@ function ClientShellInner({ children }: { children: React.ReactNode }) {
                 ) : (
                   /* .calm-client = the calm cream look + phone layout for every Client screen (components/client/overview/calm.css). */
                   <div className="calm-client" data-inner={pathname !== "/client" ? "" : undefined} data-detail={/^\/client\/((workforce|recruitment|requests)\/[^/]+|analytics)/.test(pathname) ? "" : undefined}>
-                    {gate ? <ClientGate state={gate} /> : (<><PilotNotice />{children}</>)}
+                    {gate ? <ClientGate state={gate} email={session?.user.email} /> : (<><PilotNotice />{children}</>)}
                   </div>
                 )}
               </PtUnreadContext.Provider>

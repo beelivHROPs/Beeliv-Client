@@ -1,8 +1,15 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signOut } from "@/lib/auth/service";
+import { errorMessage } from "@/lib/shared/error-messages";
 import { CircleAlert, Clock3, LockKeyhole, Mail, ShieldCheck, UserRound } from "@/components/applicant/icons";
 import { Store } from "./icons";
 import { StatusGate, type GateTone } from "@/components/staff/StatusGate";
 import type { ClientAccountState } from "@/lib/client/types";
 import { PUBLIC_SITE_HOME } from "@/lib/public-site/site-url";
+import { ACCESS_DENIED_SVG } from "./access-denied-art";
 
 type Gate = { tone: GateTone; icon: typeof Mail; chip: string; title: string; lead: string; next: string; primary: { label: string; href: string }; secondary?: { label: string; href: string } };
 
@@ -105,7 +112,55 @@ const ART: Record<Exclude<ClientAccountState, "active">, string> = {
   "no-outlets": "/images/staff/state-no-access.webp",
 };
 
-export function ClientGate({ state }: { state: Exclude<ClientAccountState, "active"> }) {
+/** States where someone IS signed in, just with the wrong account: show who, and let them sign out and switch in one tap. */
+const SIGNED_IN: Partial<Record<ClientAccountState, { title: string; body: string }>> = {
+  "no-client-access": { title: "Wrong account?", body: "This account isn't linked to a client business at Beeliv. Sign out and sign in with the email your invitation was sent to." },
+  "wrong-portal": { title: "Wrong account?", body: "This account belongs to a different Beeliv workspace. Sign out and sign in with your Client account." },
+  suspended: { title: "Your account is suspended", body: "You can't open your workspace right now. Contact your Beeliv team, or sign out and use another account." },
+};
+
+export function ClientGate({ state, email }: { state: Exclude<ClientAccountState, "active">; email?: string | null }) {
   const g = GATES[state];
-  return <StatusGate tone={g.tone} image={ART[state]} icon={g.icon} chip={g.chip} title={g.title} lead={g.lead} next={g.next} primary={g.primary} secondary={g.secondary} />;
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const copy = SIGNED_IN[state];
+  if (!copy) {
+    return <StatusGate tone={g.tone} image={ART[state]} icon={g.icon} chip={g.chip} title={g.title} lead={g.lead} next={g.next} primary={g.primary} secondary={g.secondary} />;
+  }
+  async function switchAccount() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await signOut("client");
+      if (!r.ok) throw new Error("unconfirmed");
+      router.replace("/client/login");
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e, "We couldn't sign you out. Please try again."));
+      setBusy(false);
+    }
+  }
+  // Same layout as the error / not-found screens (AreaError): centred, line art in the app's colours, Lora title.
+  return (
+    <main className="mx-auto flex min-h-[calc(100dvh-240px)] w-full max-w-md flex-col items-center justify-center gap-3 px-6 py-10 text-center" style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}>
+      <div className="mb-4 w-full max-w-[220px]" dangerouslySetInnerHTML={{ __html: ACCESS_DENIED_SVG }} />
+      <h1 className="text-[26px] leading-tight font-semibold" style={{ color: "var(--ap-ink)", fontFamily: "var(--font-phone-serif), Georgia, serif" }}>{copy.title}</h1>
+      {email ? (
+        <p className="max-w-full text-[15px] [overflow-wrap:anywhere]" style={{ color: "var(--ap-muted)" }}>
+          Signed in as <b style={{ color: "var(--ap-ink)" }}>{email}</b>
+        </p>
+      ) : null}
+      <p className="max-w-[340px] text-[15px] leading-relaxed" style={{ color: "var(--ap-muted)" }}>{copy.body}</p>
+      {error ? <p role="alert" className="text-[14px] font-semibold text-[#b4233c]">{error}</p> : null}
+      <div className="mt-3 flex w-full max-w-[320px] flex-col gap-2">
+        <button type="button" disabled={busy} onClick={() => void switchAccount()} className="ap-btn ap-btn-p min-h-12 w-full rounded-full!">
+          {busy ? "Signing out..." : "Sign out and switch account"}
+        </button>
+        <a href={PUBLIC_SITE_HOME} className="inline-flex min-h-11 items-center justify-center text-[15px] font-bold" style={{ color: "var(--ap-ink)" }}>
+          Back to beeliv.co
+        </a>
+      </div>
+    </main>
+  );
 }
