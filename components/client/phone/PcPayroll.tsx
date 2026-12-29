@@ -13,7 +13,7 @@ import { PtBell, PtChip, PtIcon, type PtTone } from "@/components/talent-phone/k
 import { toast } from "@/components/ui/toast";
 import { daysBetween, isDate, parseDate, todayISO, toISODate } from "@/lib/client/format";
 import { useOutletScope } from "@/lib/client/outlet";
-import { naira, payrollInScope, type PayrollPeriod, type PayrollShownStatus } from "@/lib/client/payroll-live";
+import { feeLabel, naira, payrollInScope, type PayrollPeriod, type PayrollShownStatus } from "@/lib/client/payroll-live";
 import { ExplainedError, errorMessage } from "@/lib/shared/error-messages";
 import { PersonPhoto } from "../PersonPhoto";
 import { CONTACT_HREF } from "../payroll/PayrollInvoice";
@@ -190,10 +190,55 @@ function Invoice({ p, back, report: reportPaid, onReported, onStale }: { p: Payr
             <PtChip tone={CHIP[p.shownStatus].tone}>{p.status === "due" && p.shownStatus === "due" ? dueLine(p) : CHIP[p.shownStatus].label}</PtChip>
           </div>
           <b className="mt-1 block text-[30px] tabular-nums">{naira(p.total)}</b>
-          <span className="pt-sub">{[p.reference, p.label].filter(Boolean).join(" · ")}</span>
+          <span className="pt-sub">{[p.reference, p.label, p.outletName].filter(Boolean).join(" · ")}</span>
           {p.status === "reported" ? <p className="m-0 mt-2 text-[13.5px] text-(--pt-muted)">You told Beeliv this was paid{p.reportedAt ? ` on ${onDay(p.reportedAt)}` : ""}. Beeliv will confirm it.</p> : null}
           {p.shownStatus === "overdue" ? <p className="m-0 mt-2 text-[13.5px] font-bold text-[#b4233c]">{dueLine(p)}</p> : null}
         </div>
+
+        <Cap>Summary</Cap>
+        <div className="pt-card overflow-hidden">
+          {range ? <div className="pt-kv"><span>Period</span><b>{range}</b></div> : null}
+          {p.status === "paid" && p.paidAt ? <div className="pt-kv"><span>Paid</span><b>{onDay(p.paidAt)}</b></div> : null}
+          <div className="pt-kv"><span>Staff pay ({p.staffCount})</span><b className="tabular-nums">{naira(p.staffPay)}</b></div>
+          <div className="pt-kv"><span>{feeLabel(p)}</span><b className="tabular-nums">{naira(p.fee)}</b></div>
+          <div className="pt-kv"><span className="font-bold text-(--pt-ink)!">{p.status === "paid" ? "Total paid" : "Total due"}</span><b className="text-[16px]! tabular-nums">{naira(p.total)}</b></div>
+        </div>
+
+        <Cap>Staff</Cap>
+        {p.lines.length ? (
+          <div className="pt-card overflow-hidden">
+            {lines.map((l, i) => {
+              const inner = (
+                <>
+                  <PersonPhoto pt name={l.name} placementId={l.placementId || null} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="pt-nm">{l.name}</span>
+                    {l.role ? <span className="pt-sub">{l.role}</span> : null}
+                    <span className="pt-sub mt-0.5 whitespace-normal!">
+                      <span className="whitespace-nowrap">Salary {naira(l.salary)}</span>
+                      {l.allowances ? <> · <b className="whitespace-nowrap text-[#17703a]">+{naira(l.allowances)}</b></> : null}
+                      {l.deductions ? <> · <b className="whitespace-nowrap text-[#a3123a]">−{naira(l.deductions)}</b></> : null}
+                    </span>
+                  </span>
+                  <b className="flex-none text-[15px] tabular-nums">{naira(l.amount)}</b>
+                </>
+              );
+              return l.placementId ? (
+                <Link key={`${l.placementId}-${i}`} href={`/client/workforce/${encodeURIComponent(l.placementId)}`} className="pt-row items-start!">{inner}</Link>
+              ) : (
+                <div key={i} className="pt-row items-start!">{inner}</div>
+              );
+            })}
+            {p.lines.length > SHOW ? (
+              <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="no-print w-full border-t border-(--pt-line) py-3 text-[14px] font-bold text-(--pt-violet)">
+                {all ? "Show fewer" : `Show ${p.lines.length - SHOW} more`}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <p className="pt-card m-0 px-4 py-4 text-[14px] text-(--pt-muted)">No staff lines on this period.</p>
+        )}
+        <p className="m-0 -mt-1 px-0.5 text-[13px] text-[#625a64]">Pay is each person&apos;s salary plus allowances, minus deductions. The service fee is worked out on that pay.</p>
 
         <Cap>Payment details</Cap>
         {t ? (
@@ -213,47 +258,6 @@ function Invoice({ p, back, report: reportPaid, onReported, onStale }: { p: Payr
             <span className="text-[#3f3a48]">Use the invoice number as the transfer narration.</span>
           </div>
         ) : null}
-
-        <Cap>Summary</Cap>
-        <div className="pt-card overflow-hidden">
-          <div className="pt-kv"><span>Period</span><b>{range || p.label}</b></div>
-          <div className="pt-kv"><span>Outlet</span><b>{p.outletName || "All outlets"}</b></div>
-          {isDate(p.dueDate) ? <div className="pt-kv"><span>Due</span><b>{dayMonthLong(p.dueDate)}</b></div> : null}
-          {p.status === "paid" && p.paidAt ? <div className="pt-kv"><span>Paid</span><b>{onDay(p.paidAt)}</b></div> : null}
-          <div className="pt-kv"><span>Staff pay ({p.staffCount})</span><b className="tabular-nums">{naira(p.staffPay)}</b></div>
-          <div className="pt-kv"><span>Beeliv service fee</span><b className="tabular-nums">{naira(p.fee)}</b></div>
-          <div className="pt-kv"><span className="font-bold text-(--pt-ink)!">Total</span><b className="text-[16px]! tabular-nums">{naira(p.total)}</b></div>
-        </div>
-
-        <Cap>Staff on this invoice</Cap>
-        {p.lines.length ? (
-          <div className="pt-card overflow-hidden">
-            {lines.map((l, i) => {
-              const inner = (
-                <>
-                  <PersonPhoto pt name={l.name} placementId={l.placementId || null} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="pt-nm">{l.name}</span>
-                    <span className="pt-sub">{[l.role, l.days !== null ? `${l.days} ${l.days === 1 ? "day" : "days"} worked` : ""].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <b className="flex-none text-[14.5px] tabular-nums">{naira(l.amount)}</b>
-                </>
-              );
-              return l.placementId ? (
-                <Link key={`${l.placementId}-${i}`} href={`/client/workforce/${encodeURIComponent(l.placementId)}`} className="pt-row">{inner}</Link>
-              ) : (
-                <div key={i} className="pt-row">{inner}</div>
-              );
-            })}
-            {p.lines.length > SHOW ? (
-              <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="no-print w-full border-t border-(--pt-line) py-3 text-[14px] font-bold text-(--pt-violet)">
-                {all ? "Show fewer" : `Show ${p.lines.length - SHOW} more`}
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <p className="pt-card m-0 px-4 py-4 text-[14px] text-(--pt-muted)">No staff lines on this period.</p>
-        )}
 
         {p.note ? (
           <>

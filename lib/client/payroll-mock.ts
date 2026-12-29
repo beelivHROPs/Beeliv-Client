@@ -66,15 +66,18 @@ function seed(): PayrollPeriod[] {
       .filter((x) => x.outletId === outletId)
       .map((x) => {
         const h = hash(`${x.id}|${m.start}`);
-        return { placementId: x.id, name: x.name, role: x.role, days: m.end > todayISO() ? null : 22 + (h % 5), amount: (BASE_PAY[x.role] ?? 180_000) + (h % 3) * 5_000 };
+        const salary = (BASE_PAY[x.role] ?? 180_000) + (h % 3) * 5_000;
+        const allowances = h % 4 === 0 ? 10_000 : 0;
+        const deductions = h % 5 === 0 ? 5_000 : 0;
+        return { placementId: x.id, name: x.name, role: x.role, days: m.end > todayISO() ? null : 22 + (h % 5), amount: salary + allowances - deductions, salary, allowances, deductions };
       });
     const staffPay = lines.reduce((s, l) => s + l.amount, 0);
-    const fee = Math.round((staffPay * 0.1) / 5_000) * 5_000;
+    const fee = Math.round(staffPay * 0.1);
     n += 1;
     return {
       id: `cpay-${outletId}-${m.start.slice(0, 7)}`, reference: `BLV-PAY-${String(32 - n).padStart(6, "0")}`, clientName: CLIENT_NAME, outletId, outletName: outlet.name,
       label: m.label, periodStart: m.start, periodEnd: m.end, dueDate: addDays(todayISO(), dueIn), status, shownStatus: status, daysLate: 0,
-      fee, note: "", revision: history.length, staffPay, total: staffPay + fee, staffCount: lines.length,
+      fee, feePercent: 10, note: "", revision: history.length, staffPay, total: staffPay + fee, staffCount: lines.length,
       paidAt: "", reportedAt: "", lastReminderAt: "", payTo: { ...PAY_TO }, lines, history, ...extra,
     };
   };

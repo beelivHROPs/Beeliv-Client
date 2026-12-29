@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Download } from "@/components/applicant/icons";
 import { toast } from "@/components/ui/toast";
 import { daysBetween, fullDay, isDate, parseDate, todayISO, toISODate } from "@/lib/client/format";
-import { naira, type PayrollPayTo, type PayrollPeriod } from "@/lib/client/payroll-live";
+import { feeLabel, naira, type PayrollPayTo, type PayrollPeriod } from "@/lib/client/payroll-live";
 import { ExplainedError, errorMessage } from "@/lib/shared/error-messages";
 import { PersonPhoto } from "../PersonPhoto";
 import { StatusChip, type ChipTone } from "../StatusChip";
@@ -18,15 +16,12 @@ export const CONTACT_HREF = "/client/support?reason=Other";
 const SHOW_LINES = 8;
 const INVOICE_ID = "payroll-invoice";
 
-const TONE: Record<PayrollPeriod["shownStatus"], ChipTone> = { due: "info", overdue: "bad", reported: "warn", paid: "ok" };
-const LABEL: Record<PayrollPeriod["shownStatus"], string> = { due: "Due", overdue: "Overdue", reported: "Payment reported", paid: "Paid" };
+const TONE: Record<PayrollPeriod["shownStatus"], ChipTone> = { due: "warn", overdue: "bad", reported: "info", paid: "ok" };
 
 const onDay = (at: string) => {
   const t = Date.parse(at);
   return Number.isNaN(t) ? "" : dayMonthLong(toISODate(new Date(t)));
 };
-/** "28 Nov 2026" for the invoice header. */
-const shortDate = (d: string) => (isDate(d) ? parseDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 /** "1–30 November", or "28 October – 27 November" across months. */
 function periodRange(p: PayrollPeriod) {
   if (!isDate(p.periodStart) || !isDate(p.periodEnd)) return "";
@@ -36,234 +31,189 @@ function periodRange(p: PayrollPeriod) {
 }
 /** The exact amount for a bank app: digits only, no ₦ sign or commas (kobo kept if any). */
 const plainAmount = (n: number) => (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2));
-const issuedAt = (p: PayrollPeriod) => p.history.find((e) => e.action === "sent")?.at ?? "";
 const overdueDays = (p: PayrollPeriod) => p.daysLate || (isDate(p.dueDate) ? Math.max(1, daysBetween(p.dueDate, todayISO())) : 0);
 
+/** The chip on the total card: "Due 5 Jan", "3 days overdue", "Payment reported", "Paid 4 Jan". */
+function chipText(p: PayrollPeriod) {
+  if (p.status === "paid") return p.paidAt ? `Paid ${onDay(p.paidAt)}` : "Paid";
+  if (p.status === "reported") return "Payment reported";
+  if (p.shownStatus === "overdue") {
+    const n = overdueDays(p);
+    return n === 1 ? "1 day overdue" : `${n} days overdue`;
+  }
+  return isDate(p.dueDate) ? `Due ${dayMonthLong(p.dueDate)}` : "Due";
+}
+
 /**
- * Print: only the invoice card, on A4, no sidebar / banner / action panel / Copy buttons. Visibility (not display) so the
- * card keeps its layout while everything around it disappears.
+ * Print: only the invoice block, on A4, no sidebar / banner / buttons / Copy. Visibility (not display) so the block keeps
+ * its layout while everything around it disappears.
  */
 const PRINT_CSS = `
 @media print {
   @page { size: A4; margin: 14mm; }
   body * { visibility: hidden !important; }
   #${INVOICE_ID}, #${INVOICE_ID} * { visibility: visible !important; }
-  #${INVOICE_ID} { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  #${INVOICE_ID} { position: absolute; left: 0; top: 0; width: 100%; }
   #${INVOICE_ID} .no-print { display: none !important; }
   #${INVOICE_ID} a { color: inherit !important; text-decoration: none !important; }
   html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`;
 
-const label = "block text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase";
+const CARD = "ap-card min-w-0 rounded-[18px]";
+const H2 = "m-0 text-[17px] font-bold text-(--ap-ink)";
+const KV = "flex min-h-[50px] items-center justify-between gap-3 border-t border-(--ap-line-2) px-5 text-[14.5px]";
 
-/** The selected pay period as one invoice-style document (Beeliv's payroll invoice to the client). */
+/**
+ * The selected pay period as Beeliv's payroll invoice (design DK_CPayInvoice): left, the total and each staff member's
+ * salary / allowances / deductions / pay; right, the summary and the payment details. Same figures as the phone invoice.
+ */
 export function PayrollInvoice({ p }: { p: PayrollPeriod }) {
-  const issued = issuedAt(p);
   const range = periodRange(p);
   return (
-    <article id={INVOICE_ID} aria-label={`Payroll invoice ${p.reference}`} className="ap-card flex min-w-0 flex-col gap-6 rounded-[20px] p-5 min-[768px]:p-8">
+    <div id={INVOICE_ID} aria-label={`Payroll invoice ${p.reference}`} className="grid grid-cols-1 items-start gap-5 min-[1101px]:grid-cols-[minmax(0,1fr)_380px]">
       <style>{PRINT_CSS}</style>
-
-      {/* 1. Header */}
-      <header className="flex flex-wrap items-start justify-between gap-5 border-b border-(--ap-line-2) pb-6">
-        <div className="flex items-center gap-3">
-          <Image src="/images/beeliv-logo-black.png" alt="Beeliv Hospitality" width={517} height={540} className="h-[46px] w-auto" />
-          <div className="leading-tight">
-            <b className="block text-[20px] font-extrabold tracking-[-.01em] text-(--ap-ink)">Payroll invoice</b>
-            <span className="block text-[13px] text-(--ap-muted)">Beeliv Hospitality</span>
-          </div>
-        </div>
-        <dl className="m-0 grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1.5 text-[14px] max-[520px]:w-full max-[520px]:grid-cols-[auto_minmax(0,1fr)]">
-          <dt className="text-(--ap-muted)">Invoice no.</dt>
-          <dd className="m-0 flex items-center justify-end gap-2 max-[520px]:justify-start">
-            <b className="text-(--ap-ink) tabular-nums">{p.reference}</b>
-          </dd>
-          {issued ? (
-            <>
-              <dt className="text-(--ap-muted)">Issued</dt>
-              <dd className="m-0 text-right font-semibold text-(--ap-ink) max-[520px]:text-left">{shortDate(toISODate(new Date(issued)))}</dd>
-            </>
-          ) : null}
-          {isDate(p.dueDate) ? (
-            <>
-              <dt className="text-(--ap-muted)">Due</dt>
-              <dd className="m-0 text-right font-semibold text-(--ap-ink) max-[520px]:text-left">{shortDate(p.dueDate)}</dd>
-            </>
-          ) : null}
-          <dt className="text-(--ap-muted)">Status</dt>
-          <dd className="m-0 flex justify-end max-[520px]:justify-start">
-            <StatusChip tone={TONE[p.shownStatus]}>{LABEL[p.shownStatus]}</StatusChip>
-          </dd>
-        </dl>
-      </header>
-
-      {/* 2. Bill to / From  3. Period */}
-      <div className="grid grid-cols-2 gap-5 max-[520px]:grid-cols-1">
-        <div>
-          <span className={label}>Bill to</span>
-          <b className="mt-1 block text-[15px] text-(--ap-ink)">{p.clientName || "Your business"}</b>
-          <span className="block text-[14px] text-(--ap-ink-2)">{p.outletName || "All outlets"}</span>
-        </div>
-        <div>
-          <span className={label}>From</span>
-          <b className="mt-1 block text-[15px] text-(--ap-ink)">Beeliv Hospitality</b>
-          <span className="block text-[14px] text-(--ap-ink-2)">Abuja</span>
-        </div>
-      </div>
-      <div className="rounded-xl bg-(--ap-tint-soft) px-4 py-3">
-        <span className={label}>Period</span>
-        <b className="mt-0.5 block text-[15px] text-(--ap-ink)">{[p.label, range].filter(Boolean).join(" · ")}</b>
-      </div>
-
-      {/* 4. Line items */}
-      <Lines key={p.id} p={p} />
-
-      {/* 5. Payment details */}
-      <PaymentDetails p={p} />
-
-      {/* 6. Note */}
-      {p.note ? (
-        <section aria-label="Note from Beeliv">
-          <span className={label}>Note from Beeliv</span>
-          <p className="mt-1 text-[14px] text-(--ap-ink-2)">{p.note}</p>
+      <div className="flex min-w-0 flex-col gap-[18px]">
+        <section className={`${CARD} flex flex-wrap items-end justify-between gap-4 px-6 py-[22px]`}>
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[12px] font-bold tracking-[.06em] text-[#b59a5b] uppercase">{p.status === "paid" ? "Total paid" : "Total due"}</span>
+            <b className="text-[44px] leading-[1.05] font-extrabold text-(--ap-ink) tabular-nums max-[767px]:text-[34px]">{naira(p.total)}</b>
+            <span className="text-[14px] text-(--ap-muted)">
+              Staff pay {naira(p.staffPay)} + {feeLabel(p)} {naira(p.fee)}
+            </span>
+            <span className="text-[14px] text-(--ap-muted)">{[p.label, range, p.reference, p.outletName || p.clientName].filter(Boolean).join(" · ")}</span>
+            {p.status === "reported" ? (
+              <span className="text-[13.5px] text-(--ap-muted)">You told Beeliv this was paid{p.reportedAt ? ` on ${onDay(p.reportedAt)}` : ""}. Beeliv will confirm it.</span>
+            ) : null}
+          </span>
+          <StatusChip tone={TONE[p.shownStatus]}>{chipText(p)}</StatusChip>
         </section>
-      ) : null}
-    </article>
+        <StaffTable key={p.id} p={p} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-[18px]">
+        <section className={`${CARD} pt-4`}>
+          <h2 className={`${H2} mx-5 mb-2.5`}>Summary</h2>
+          <div className={KV}><span className="text-(--ap-muted)">Staff pay ({p.staffCount})</span><b className="tabular-nums">{naira(p.staffPay)}</b></div>
+          <div className={KV}><span className="text-(--ap-muted)">{feeLabel(p)}</span><b className="tabular-nums">{naira(p.fee)}</b></div>
+          <div className={`${KV} min-h-[56px]`}><span className="font-extrabold">{p.status === "paid" ? "Total paid" : "Total due"}</span><b className="text-[18px] tabular-nums">{naira(p.total)}</b></div>
+        </section>
+        <PaymentDetails p={p} />
+        {p.note ? (
+          <section className={`${CARD} px-5 py-4`}>
+            <h2 className={H2}>Note from Beeliv</h2>
+            <p className="mt-1.5 text-[14px] text-(--ap-ink-2)">{p.note}</p>
+          </section>
+        ) : null}
+        <p className="no-print m-0 px-1 text-[13.5px] text-(--ap-muted)">
+          Questions about this invoice? <Link href={CONTACT_HREF} className="font-bold text-(--ap-violet)">Contact Beeliv</Link>
+        </p>
+      </div>
+    </div>
   );
 }
 
-function Lines({ p }: { p: PayrollPeriod }) {
+function StaffTable({ p }: { p: PayrollPeriod }) {
   const [all, setAll] = useState(false);
   const hidden = p.lines.length - SHOW_LINES;
-  const th = "pb-2 text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase";
-  const sumRow = "border-t border-(--ap-line-2)";
+  const th = "px-3 py-2 text-[12px] font-extrabold tracking-[.08em] text-(--ap-muted) uppercase";
+  const td = "border-t border-(--ap-line-2) px-3 py-3.5 text-right text-[14.5px] tabular-nums";
   return (
-    <table className="w-full border-collapse text-left">
-      <thead>
-        <tr className="border-b border-(--ap-line)">
-          <th scope="col" className={th}>Staff</th>
-          <th scope="col" className={`${th} w-[80px] text-right max-[520px]:hidden`}>Days worked</th>
-          <th scope="col" className={`${th} w-[140px] text-right`}>Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {p.lines.length === 0 ? (
-          <tr>
-            <td colSpan={3} className="py-3 text-[14px] text-(--ap-muted)">No staff lines on this period.</td>
-          </tr>
-        ) : null}
-        {p.lines.map((l, i) => {
-          const folded = !all && i >= SHOW_LINES;
-          const who = (
-            <>
-              <PersonPhoto name={l.name} placementId={l.placementId || null} size={32} />
-              <span className="min-w-0 leading-tight">
-                <b className="block truncate text-[14.5px] font-semibold">{l.name}</b>
-                <span className="block truncate text-[13px] font-normal text-(--ap-muted)">
-                  {l.role}
-                  <span className="min-[521px]:hidden">{l.days !== null ? ` · ${l.days} ${l.days === 1 ? "day" : "days"} worked` : ""}</span>
-                </span>
-              </span>
-            </>
-          );
-          return (
-            <tr key={`${l.placementId}-${i}`} className={`border-t border-(--ap-line-2) first:border-t-0 ${folded ? "hidden print:table-row" : ""}`}>
-              <td className="py-2.5 pr-3 text-(--ap-ink)">
-                {l.placementId ? (
-                  <Link href={`/client/workforce/${encodeURIComponent(l.placementId)}`} className="flex min-w-0 items-center gap-3 hover:text-(--ap-violet)">
-                    {who}
-                  </Link>
-                ) : (
-                  <span className="flex min-w-0 items-center gap-3">{who}</span>
-                )}
-              </td>
-              <td className="py-2.5 text-right text-[14.5px] text-(--ap-ink-2) tabular-nums max-[520px]:hidden">{l.days ?? "–"}</td>
-              <td className="py-2.5 text-right text-[14.5px] font-semibold text-(--ap-ink) tabular-nums">{naira(l.amount)}</td>
+    <section className={`${CARD} px-3 pt-4 pb-1.5`}>
+      <h2 className={`${H2} mx-3 mb-2`}>Staff ({p.lines.length})</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] border-collapse text-left">
+          <thead>
+            <tr>
+              <th scope="col" className={th}>Staff</th>
+              <th scope="col" className={`${th} text-right`}>Salary</th>
+              <th scope="col" className={`${th} text-right`}>Allowances</th>
+              <th scope="col" className={`${th} text-right`}>Deductions</th>
+              <th scope="col" className={`${th} text-right`}>Pay</th>
             </tr>
-          );
-        })}
-        {hidden > 0 ? (
-          <tr className={`no-print ${sumRow}`}>
-            <td colSpan={3} className="py-2">
-              <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="min-h-9 text-[14px] font-bold text-(--ap-violet)">
-                {all ? "Show fewer" : `Show ${hidden} more`}
-              </button>
-            </td>
-          </tr>
-        ) : null}
-      </tbody>
-      <tfoot>
-        <tr className="border-t-2 border-(--ap-line)">
-          <td className="pt-3 pb-1.5 text-[14.5px] text-(--ap-ink-2)">Subtotal (staff pay)</td>
-          <td className="max-[520px]:hidden" />
-          <td className="pt-3 pb-1.5 text-right text-[14.5px] font-semibold text-(--ap-ink) tabular-nums">{naira(p.staffPay)}</td>
-        </tr>
-        <tr>
-          <td className="py-1.5 text-[14.5px] text-(--ap-ink-2)">Beeliv service fee</td>
-          <td className="max-[520px]:hidden" />
-          <td className="py-1.5 text-right text-[14.5px] font-semibold text-(--ap-ink) tabular-nums">{naira(p.fee)}</td>
-        </tr>
-        <tr className={sumRow}>
-          <td className="pt-3 text-[17px] font-extrabold text-(--ap-ink)">Total due</td>
-          <td className="max-[520px]:hidden" />
-          <td className="pt-3 text-right text-[22px] font-extrabold tracking-[-.01em] text-(--ap-ink) tabular-nums">{naira(p.total)}</td>
-        </tr>
-      </tfoot>
-    </table>
+          </thead>
+          <tbody>
+            {p.lines.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="border-t border-(--ap-line-2) px-3 py-4 text-[14px] text-(--ap-muted)">No staff lines on this period.</td>
+              </tr>
+            ) : null}
+            {p.lines.map((l, i) => {
+              const folded = !all && i >= SHOW_LINES;
+              const who = (
+                <>
+                  <PersonPhoto name={l.name} placementId={l.placementId || null} size={38} />
+                  <span className="min-w-0 leading-tight">
+                    <b className="block truncate text-[15px] font-bold">{l.name}</b>
+                    {l.role ? <span className="block truncate text-[13.5px] font-normal text-(--ap-muted)">{l.role}</span> : null}
+                  </span>
+                </>
+              );
+              return (
+                <tr key={`${l.placementId}-${i}`} className={folded ? "hidden print:table-row" : ""}>
+                  <td className="border-t border-(--ap-line-2) px-3 py-3.5 text-(--ap-ink)">
+                    {l.placementId ? (
+                      <Link href={`/client/workforce/${encodeURIComponent(l.placementId)}`} className="flex min-w-0 items-center gap-3 hover:text-(--ap-violet)">{who}</Link>
+                    ) : (
+                      <span className="flex min-w-0 items-center gap-3">{who}</span>
+                    )}
+                  </td>
+                  <td className={`${td} text-(--ap-ink-2)`}>{naira(l.salary)}</td>
+                  <td className={`${td} font-bold ${l.allowances ? "text-[#17703a]" : "text-(--ap-muted)"}`}>{l.allowances ? `+${naira(l.allowances)}` : "—"}</td>
+                  <td className={`${td} font-bold ${l.deductions ? "text-[#a3123a]" : "text-(--ap-muted)"}`}>{l.deductions ? `−${naira(l.deductions)}` : "—"}</td>
+                  <td className={`${td} font-bold text-(--ap-ink)`}>{naira(l.amount)}</td>
+                </tr>
+              );
+            })}
+            {hidden > 0 ? (
+              <tr className="no-print">
+                <td colSpan={5} className="border-t border-(--ap-line-2) px-3 py-2">
+                  <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="min-h-9 text-[14px] font-bold text-(--ap-violet)">
+                    {all ? "Show fewer" : `Show ${hidden} more`}
+                  </button>
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+      <p className="mx-3 mt-2.5 mb-2 text-[13.5px] text-(--ap-muted)">Pay is each person&apos;s salary plus allowances, minus deductions. The service fee is worked out on that pay.</p>
+    </section>
   );
 }
 
-/** Invoice footer: the Beeliv account set by the Head of Operations (payroll-account-cancel.sql), each value copyable. */
+/** The Beeliv account set by the Head of Operations (payroll-account-cancel.sql), each value copyable while due. */
 function PaymentDetails({ p }: { p: PayrollPeriod }) {
   const t: PayrollPayTo | null = p.payTo;
   // Nothing left to pay (paid, or already reported as paid): the details stay readable, with nothing to copy.
   const payable = p.status === "due";
-  const row = "flex items-center justify-between gap-3 border-t border-(--ap-line-2) py-2.5 text-[14px] first:border-t-0";
   return (
-    <section aria-label="Payment details" className="rounded-2xl border border-(--ap-line) px-4 py-3 min-[768px]:px-5">
-      <span className={label}>Payment details</span>
+    <section aria-label="Payment details" className={`${CARD} pt-4`}>
+      <h2 className={`${H2} mx-5 mb-2.5`}>Payment details</h2>
       {t ? (
         <>
-          <dl className="m-0 mt-1">
-            <div className={row}>
-              <dt className="text-(--ap-muted)">Bank</dt>
-              <dd className="m-0 text-right font-semibold text-(--ap-ink)">{t.bankName}</dd>
-            </div>
-            <div className={row}>
-              <dt className="text-(--ap-muted)">Account name</dt>
-              <dd className="m-0 min-w-0 truncate text-right font-semibold text-(--ap-ink)">{t.accountName}</dd>
-            </div>
-            <div className={row}>
-              <dt className="text-(--ap-muted)">Account number</dt>
-              <dd className="m-0 flex items-center gap-2">
-                <b className="text-[15px] tracking-wide text-(--ap-ink) tabular-nums">{t.accountNumber}</b>
-                {payable ? <CopyButton value={t.accountNumber} what="Account number" /> : null}
-              </dd>
-            </div>
-            <div className={row}>
-              <dt className="text-(--ap-muted)">Amount</dt>
-              <dd className="m-0 flex items-center gap-2">
-                <b className="text-[15px] text-(--ap-ink) tabular-nums">{naira(p.total)}</b>
-                {payable ? <CopyButton value={plainAmount(p.total)} what="Amount" /> : null}
-              </dd>
-            </div>
-            <div className={row}>
-              <dt className="text-(--ap-muted)">Narration / reference</dt>
-              <dd className="m-0 flex min-w-0 items-center gap-2">
-                <b className="truncate text-[15px] text-(--ap-ink) tabular-nums">{p.reference}</b>
-              </dd>
-            </div>
-          </dl>
-          {payable ? <p className="mt-1 text-[13px] text-(--ap-muted)">Use the invoice number as the transfer narration.</p> : null}
+          <div className={KV}><span className="text-(--ap-muted)">Bank</span><b className="text-right">{t.bankName}</b></div>
+          <div className={KV}><span className="text-(--ap-muted)">Account name</span><b className="min-w-0 truncate text-right">{t.accountName}</b></div>
+          <div className={KV}>
+            <span className="text-(--ap-muted)">Account number</span>
+            <span className="flex items-center gap-2"><b className="tracking-wide tabular-nums">{t.accountNumber}</b>{payable ? <CopyButton value={t.accountNumber} what="Account number" /> : null}</span>
+          </div>
+          <div className={KV}>
+            <span className="text-(--ap-muted)">Amount</span>
+            <span className="flex items-center gap-2"><b className="tabular-nums">{naira(p.total)}</b>{payable ? <CopyButton value={plainAmount(p.total)} what="Amount" /> : null}</span>
+          </div>
+          <div className={KV}>
+            <span className="text-(--ap-muted)">Narration</span>
+            <span className="flex min-w-0 items-center gap-2"><b className="truncate tabular-nums">{p.reference}</b>{payable ? <CopyButton value={p.reference} what="Narration" /> : null}</span>
+          </div>
+          {payable ? <p className="m-0 px-5 pt-3 pb-4 text-[13.5px] text-(--ap-muted)">Use the invoice number as the transfer narration.</p> : <div className="h-2" />}
         </>
       ) : (
-        <p className="mt-1.5 text-[14px] text-(--ap-muted)">Beeliv will add the payment account soon.</p>
+        <p className="m-0 border-t border-(--ap-line-2) px-5 py-4 text-[14px] text-(--ap-muted)">Beeliv will add the payment account soon.</p>
       )}
     </section>
   );
 }
 
-/** Right-hand panel: total, due line, I've paid, Contact Beeliv, Download PDF (window.print with the print stylesheet above). */
+/** Top-right buttons beside the page title: Download PDF (window.print with the print stylesheet above) and I've paid. */
 export function InvoiceActions({
   p,
   report: reportPaid,
@@ -290,44 +240,22 @@ export function InvoiceActions({
       setBusy(false);
     }
   };
-
-  let due: { text: string; cls: string } | null = null;
-  if (p.status === "paid") due = { text: p.paidAt ? `Paid on ${onDay(p.paidAt)}` : "Paid", cls: "text-(--ap-ok)" };
-  else if (p.shownStatus === "overdue") {
-    const n = overdueDays(p);
-    due = { text: n === 1 ? "1 day overdue" : `${n} days overdue`, cls: "text-(--ap-rose)" };
-  } else if (isDate(p.dueDate)) due = { text: `Due ${fullDay(p.dueDate).replace(",", "")}`, cls: "text-(--ap-ink-2)" };
-
   return (
-    <aside aria-label="Pay this invoice" className="ap-card flex min-w-0 flex-col gap-1.5 rounded-[20px] p-5 min-[768px]:p-6 min-[1101px]:sticky min-[1101px]:top-4">
-      <span className={label}>Total due</span>
-      <b className="block text-[36px] leading-tight font-extrabold tracking-[-.02em] text-(--ap-ink) tabular-nums max-[767px]:text-[32px]">{naira(p.total)}</b>
-      {due ? <p className={`text-[15px] font-bold ${due.cls}`}>{due.text}</p> : null}
-      {p.status === "reported" ? (
-        <p className="mt-1 text-[13px] text-(--ap-muted)">
-          You told Beeliv this was paid{p.reportedAt ? ` on ${onDay(p.reportedAt)}` : ""}. Beeliv will confirm it.
-        </p>
-      ) : null}
-      <div className="mt-3 flex flex-col gap-2.5">
-        {p.status === "due" ? (
-          <button type="button" onClick={report} disabled={busy} className="ap-btn ap-btn-p h-12 w-full justify-between rounded-full pr-1.5 pl-5 text-[14px] text-white! disabled:opacity-60">
-            {busy ? "Telling Beeliv..." : "I've paid"}
-            <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-white/20">
-              <ArrowRight className="size-4" />
-            </span>
-          </button>
-        ) : null}
-        <Link href={CONTACT_HREF} className="ap-btn ap-btn-s h-12 w-full rounded-full px-5 text-[14px]">
-          Contact Beeliv
-        </Link>
-        <button type="button" onClick={() => window.print()} className="ap-btn ap-btn-s h-12 w-full gap-2 rounded-full px-5 text-[14px]">
-          <Download className="size-4" aria-hidden="true" />
-          Download PDF
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-2.5">
+      <button type="button" onClick={() => window.print()} className="ap-btn ap-btn-s h-12 rounded-full px-5 text-[15px]">
+        Download PDF
+      </button>
       {p.status === "due" ? (
-        <p className="mt-2 text-[13px] text-(--ap-muted)">Tapping &quot;I&apos;ve paid&quot; tells Beeliv to confirm it. It does not make a payment.</p>
+        <button
+          type="button"
+          onClick={report}
+          disabled={busy}
+          title={isDate(p.dueDate) ? `Due ${fullDay(p.dueDate).replace(",", "")}. Tells Beeliv to confirm it; it does not make a payment.` : undefined}
+          className="ap-btn ap-btn-p h-12 rounded-full px-[22px] text-[15px] text-white! disabled:opacity-60"
+        >
+          {busy ? "Telling Beeliv..." : "I've paid this invoice"}
+        </button>
       ) : null}
-    </aside>
+    </div>
   );
 }

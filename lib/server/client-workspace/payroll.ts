@@ -34,13 +34,20 @@ export function parsePayrollReport(input: unknown): PayrollReport | null {
   return { id: r.id.toLowerCase(), expectedRevision: r.expectedRevision as number };
 }
 
-export type ClientPayrollLine = { placementId: string; name: string; role: string; days: number | null; amount: number };
+/** Kobo fields (payroll_ledger_3) are whole numbers; absent on older answers. Deduction/allowance reasons are not passed on. */
+const kobo = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) < 1e14 ? (v as number) : undefined);
+
+export type ClientPayrollLine = {
+  placementId: string; name: string; role: string; days: number | null; amount: number; net: number;
+  amountKobo?: number; salaryKobo?: number; allowancesKobo?: number; deductionsKobo?: number; netKobo?: number;
+};
 export type ClientPayrollEvent = { action: string; at: string; by: string };
+export type ClientPayrollPayTo = { bankName: string; accountName: string; accountNumber: string; note: string };
 export type ClientPayrollPeriod = {
   id: string; reference: string; clientName: string; outletId: string | null; outletName: string; label: string;
   periodStart: string; periodEnd: string; dueDate: string; status: PayrollStatus; shownStatus: PayrollShownStatus; daysLate: number;
-  fee: number; note: string; revision: number; staffPay: number; total: number; staffCount: number;
-  paidAt: string; reportedAt: string; lastReminderAt: string; lines: ClientPayrollLine[]; history: ClientPayrollEvent[];
+  fee: number; feePercent: number | null; feeKobo?: number; totalKobo?: number; note: string; revision: number; staffPay: number; total: number; staffCount: number;
+  paidAt: string; reportedAt: string; lastReminderAt: string; payTo: ClientPayrollPayTo | null; lines: ClientPayrollLine[]; history: ClientPayrollEvent[];
 };
 
 function line(raw: unknown): ClientPayrollLine | null {
@@ -49,8 +56,20 @@ function line(raw: unknown): ClientPayrollLine | null {
   const placementId = str(l.placementId);
   return {
     placementId: UUID.test(placementId) ? placementId.toLowerCase() : "", name: str(l.name, 120), role: str(l.role, 120),
-    days: int(l.days), amount: money(l.amount),
+    days: int(l.days), amount: money(l.amount), net: l.net === undefined || l.net === null ? money(l.amount) : money(l.net),
+    amountKobo: kobo(l.amountKobo), salaryKobo: kobo(l.salaryKobo), allowancesKobo: kobo(l.allowancesKobo), deductionsKobo: kobo(l.deductionsKobo), netKobo: kobo(l.netKobo),
   };
+}
+
+function payTo(raw: unknown): ClientPayrollPayTo | null {
+  const t = rec(raw);
+  const accountNumber = t ? str(t.accountNumber, 40) : "";
+  return t && accountNumber ? { bankName: str(t.bankName, 120), accountName: str(t.accountName, 160), accountNumber, note: str(t.note, 300) } : null;
+}
+
+function percent(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null;
 }
 
 function period(raw: unknown): ClientPayrollPeriod | null {
@@ -63,9 +82,10 @@ function period(raw: unknown): ClientPayrollPeriod | null {
   return {
     id: str(p.id).toLowerCase(), reference: str(p.reference, 40), clientName: str(p.clientName), outletId: UUID.test(outletId) ? outletId.toLowerCase() : null,
     outletName: str(p.outletName), label: str(p.label, 120), periodStart: day(p.periodStart), periodEnd: day(p.periodEnd), dueDate: day(p.dueDate),
-    status, shownStatus, daysLate: int(p.daysLate) ?? 0, fee: money(p.fee), note: str(p.note, 1000), revision: int(p.revision, 1) ?? 1,
+    status, shownStatus, daysLate: int(p.daysLate) ?? 0, fee: money(p.fee), feePercent: percent(p.feePercent), feeKobo: kobo(p.feeKobo), totalKobo: kobo(p.totalKobo),
+    note: str(p.note, 1000), revision: int(p.revision, 1) ?? 1,
     staffPay: money(p.staffPay), total: money(p.total), staffCount: int(p.staffCount) ?? lines.length,
-    paidAt: iso(p.paidAt), reportedAt: iso(p.reportedAt), lastReminderAt: iso(p.lastReminderAt), lines,
+    paidAt: iso(p.paidAt), reportedAt: iso(p.reportedAt), lastReminderAt: iso(p.lastReminderAt), payTo: payTo(p.payTo), lines,
     history: (Array.isArray(p.history) ? p.history : []).slice(0, 200).flatMap((x): ClientPayrollEvent[] => {
       const e = rec(x);
       return e && iso(e.at) ? [{ action: str(e.action, 40), at: iso(e.at), by: str(e.by, 120) }] : [];

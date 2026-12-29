@@ -57,11 +57,8 @@ export function LivePayroll() {
       {selected ? (
         <div className="flex flex-col gap-4 min-[768px]:gap-5">
           {banner ? <PayrollDueBanner p={banner} link={false} /> : null}
-          <PageHeading title="Payroll" />
-          <div className="grid grid-cols-1 items-start gap-4 min-[768px]:gap-5 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]">
-            <PayrollInvoice p={selected} />
-            <InvoiceActions p={selected} report={report} onReported={replace} onStale={retry} />
-          </div>
+          <PageHeading title="Payroll" right={<InvoiceActions p={selected} report={report} onReported={replace} onStale={retry} />} />
+          <PayrollInvoice p={selected} />
           {others.length ? (
             <AnalyticsPanel
               title={selected.id === items[0]?.id ? "Earlier periods" : "Other periods"}
